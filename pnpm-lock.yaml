@@ -194,6 +194,12 @@ importers:
       '@types/node':
         specifier: 24.13.6
         version: 24.13.6
+      js-yaml:
+        specifier: 5.6.1
+        version: 5.6.1
+      marked:
+        specifier: 18.4.4
+        version: 18.4.4
       oxfmt:
         specifier: 0.84.0
         version: 0.84.0
@@ -209,6 +215,9 @@ importers:
       vite:
         specifier: 8.4.5
         version: 8.4.5(@types/node@24.13.6)
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
 
 packages:
 

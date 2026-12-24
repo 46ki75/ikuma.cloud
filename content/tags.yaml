@@ -1,0 +1,8 @@
+it:
+  name: { en: IT, ja: IT }
+ai:
+  name: { en: AI, ja: AI }
+llm:
+  name: { en: LLM, ja: LLM }
+illustration:
+  name: { en: Illustration, ja: イラスト }

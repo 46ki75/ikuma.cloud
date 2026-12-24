@@ -1,0 +1,8 @@
+{
+  "overrides": [
+    {
+      "files": ["content/blog/**/*.md"],
+      "options": { "embeddedLanguageFormatting": "off" }
+    }
+  ]
+}

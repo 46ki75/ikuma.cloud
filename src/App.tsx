@@ -1,6 +1,7 @@
 import "@elmethis/core/tokens.css";
 import { ElmHeading, ElmMdiIcon, ElmParagraph, ElmToggleTheme } from "@elmethis/solid";
 import {
+  mdiArrowRight,
   mdiArrowTopRight,
   mdiEmailOutline,
   mdiGithub,
@@ -8,7 +9,9 @@ import {
   mdiMapMarkerOutline,
   mdiWeb,
 } from "@mdi/js";
+import { Blog } from "./Blog";
 import { siteDomain, siteOrigin } from "./config";
+import { blogPath } from "./routes";
 import { currentPage, displayName, pages } from "./pages";
 import signature from "./assets/signature.webp";
 import styles from "./App.module.css";
@@ -45,9 +48,8 @@ function Profiles(props: { label: string }) {
 }
 
 export default function App() {
-  const { text, alternate, notFound } = currentPage();
-  const localeBase = siteOrigin + text.path;
-  const blog = `${localeBase}blog`;
+  const { locale, text, alternate, paths, blog, notFound } = currentPage();
+  const blogUrl = blogPath(locale);
 
   return (
     <div class={styles.page}>
@@ -59,20 +61,20 @@ export default function App() {
           {siteDomain}
         </a>
         <nav class={styles.menu}>
-          <a href={blog}>
-            {text.blog} <Arrow />
-          </a>
+          <a href={blogUrl}>{text.blog}</a>
           <Talks />
         </nav>
         <div class={styles.settings}>
-          <a href={pages[alternate].path} lang={alternate} hreflang={alternate}>
+          <a href={paths[alternate]} lang={alternate} hreflang={alternate}>
             <ElmMdiIcon path={mdiWeb} size="1.3em" /> {pages[alternate].language}
           </a>
           <ElmToggleTheme class={styles.theme} size="2.5rem" aria-label={text.theme} />
         </div>
       </header>
 
-      {notFound ? (
+      {blog ? (
+        <Blog page={blog} locale={locale} />
+      ) : notFound ? (
         <main class={styles.notFound}>
           <h1>404 · Page not found</h1>
           <a href="/">Back to the home page</a>
@@ -90,8 +92,8 @@ export default function App() {
             </ElmHeading>
             <ElmParagraph class={styles.bio}>{text.bio}</ElmParagraph>
             <div class={styles.actions}>
-              <a class={styles.primary} href={blog}>
-                {text.readBlog} <Arrow />
+              <a class={styles.primary} href={blogUrl}>
+                {text.readBlog} <ElmMdiIcon path={mdiArrowRight} size="1.15em" />
               </a>
               <a href={`mailto:me@${siteDomain}`}>
                 <ElmMdiIcon path={mdiEmailOutline} size="1.25em" /> {text.contact}
@@ -108,7 +110,7 @@ export default function App() {
           © {new Date().getFullYear()} {displayName}
         </span>
         <Talks />
-        <a href={`${localeBase}privacy`}>{text.privacy}</a>
+        <a href={`${siteOrigin}${text.path}privacy`}>{text.privacy}</a>
         <a href="https://github.com/46ki75/ikuma.cloud">
           {text.source} <Arrow />
         </a>

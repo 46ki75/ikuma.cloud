@@ -1,6 +1,6 @@
 # ikuma.cloud
 
-English (`/`) and Japanese (`/ja/`) landing pages built with Solid 2, Elmethis, and Vite. Edit the copy in `src/pages.ts` and the layout in `src/App.tsx` and `src/App.module.css`.
+A static English (`/`) and Japanese (`/ja/`) site built with Solid 2, Elmethis, and Vite. Edit the shared copy in `src/pages.ts` and the landing page in `src/App.tsx` and `src/App.module.css`.
 
 ## Development
 
@@ -16,15 +16,47 @@ mise run dev
 Alternatively, use Node.js 24 and the pnpm version in `package.json`. Run `pnpm install --frozen-lockfile`, `pnpm exec playwright install --only-shell chromium`, and `pnpm dev`.
 
 - `pnpm check` checks formatting, lint, and types.
-- `pnpm test` builds the site, tests the static output in Chromium, and checks for style shifts on the Vite dev server.
+- `pnpm test` tests content validation, builds the site, checks the static output in Chromium, and checks for style shifts on the Vite dev server.
 - `mise run check` runs both.
+
+## Writing a post
+
+Create `content/blog/<slug>/` using a stable, lowercase kebab-case slug. It becomes part of both URLs: `/blog/article/<slug>/` and `/ja/blog/article/<slug>/`. Each blog index lists posts by local publication date, newest first.
+
+Keep shared settings in `article.yaml`. Tag IDs refer to `content/tags.yaml`, where each tag has English and Japanese names.
+
+```yaml
+tags: [it, ai]
+featured: false
+draft: true
+```
+
+Write `en.md` and `ja.md` in plain Markdown. Start each translation with its own YAML frontmatter. `updatedAt` and `cover` are optional. The title is the page heading, so start sections at `##`.
+
+```md
+---
+title: A short title
+description: A summary for the blog index and link previews.
+publishedAt: 2026-06-01
+updatedAt: 2026-06-02
+cover: ./image/en/cover.webp
+---
+
+## First section
+
+![A description of the diagram](./image/common/diagram.webp)
+```
+
+Commit optimized images with the post. Put shared files in `image/common/` and localized ones in `image/en/` or `image/ja/`. Put each image in its own paragraph with translated alt text. Only referenced images are published; each must be at most 1 MB.
+
+Drafts can be incomplete and are omitted from the site. Set `draft: false` to preview a post in `pnpm dev` and include it in the next build. Both translations must then pass validation. ElmMarkdown renders the body and highlights code at build time.
 
 ## Static deployment
 
 Run `pnpm build` and inspect the result with `pnpm preview`. After installing dependencies, the build needs no network access or credentials.
 
-`src/config.ts` defines the site domain and default origin. Set `VITE_SITE_URL` at build time to override the origin for canonical, alternate-language, and Open Graph URLs as well as blog and privacy links. Branding and email stay unchanged.
+`src/config.ts` defines the site domain and default origin. Set `VITE_SITE_URL` at build time to override the origin for canonical, alternate-language, and Open Graph URLs as well as privacy links. Branding and email stay unchanged.
 
 Publish `dist/` at the root of a static host. Serve directory indexes and return `404.html` with HTTP 404 for missing paths. Do not use an SPA fallback.
 
-The static build does not include the blog or privacy policy. Make sure the configured origin serves those routes in both languages.
+The static build includes only the posts in this repository. The privacy policy still links to `/privacy` and `/ja/privacy` on the configured origin. Keep the old site serving unmigrated routes until they are moved.

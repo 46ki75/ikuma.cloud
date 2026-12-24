@@ -1,7 +1,6 @@
 import { colors } from "@elmethis/core/colors";
 import { expect, test } from "@playwright/test";
-
-const origin = new URL(process.env.VITE_SITE_URL || "https://www.ikuma.cloud").origin;
+import { checkNarrowPage, monitorLocalAssets, origin } from "./site";
 
 test.describe("static site without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
@@ -14,7 +13,7 @@ test.describe("static site without JavaScript", () => {
     await expect(page.locator('link[hreflang="ja"]')).toHaveAttribute("href", `${origin}/ja/`);
     await expect(page.getByRole("link", { name: "Read the blog" })).toHaveAttribute(
       "href",
-      `${origin}/blog`,
+      "/blog/",
     );
     await expect(page.getByRole("link", { name: "Get in touch" })).toHaveAttribute(
       "href",
@@ -36,7 +35,7 @@ test.describe("static site without JavaScript", () => {
     );
     await expect(page.getByRole("link", { name: "ブログを読む" })).toHaveAttribute(
       "href",
-      `${origin}/ja/blog`,
+      "/ja/blog/",
     );
     await expect(page.getByRole("link", { name: "プライバシーポリシー" })).toHaveAttribute(
       "href",
@@ -110,28 +109,12 @@ test("language navigation in dev has Elmethis styles before hydration", async ({
 });
 
 test("all resources are local and the page fits narrow screens", async ({ page, baseURL }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("response", (response) => {
-    if (response.status() >= 400) errors.push(response.url());
-  });
-  await page.route("**/*", (route) => {
-    const url = new URL(route.request().url());
-    if (url.origin === baseURL) return route.continue();
-    errors.push(url.href);
-    return route.abort();
-  });
-  await page.setViewportSize({ width: 320, height: 720 });
+  const errors = await monitorLocalAssets(page, baseURL);
   for (const path of ["/", "/ja/"]) {
-    await page.goto(path);
-    await page.evaluate(() => document.fonts.ready);
+    await checkNarrowPage(page, path);
     await expect(page.getByRole("heading", { level: 1 }).locator("img")).toBeInViewport();
     await expect(page.getByRole("link", { name: "Speaker Deck" })).toBeVisible();
     await expect(page.getByRole("link", { name: "GitHub" })).toBeVisible();
-    await page.evaluate(() => Promise.all(Array.from(document.images, (image) => image.decode())));
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-      320,
-    );
   }
   expect(errors).toEqual([]);
 });

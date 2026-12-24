@@ -1,8 +1,9 @@
+import articleStyles from "@elmethis/solid/style.css?url";
 import dmSans from "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2?url";
 import { HydrationScript } from "@solidjs/web";
 import type { ParentProps } from "solid-js";
 import { siteDomain, siteOrigin } from "./config";
-import { currentPage, displayName, pages } from "./pages";
+import { currentPage, displayName } from "./pages";
 
 // ElmToggleTheme restores its preference after hydration. Match it before first paint, too.
 const initialTheme = `try {
@@ -11,9 +12,12 @@ const initialTheme = `try {
 } catch {}`;
 
 export default function Document(props: ParentProps) {
-  const { locale, text, notFound } = currentPage();
-  const title = notFound ? "Page not found" : `${displayName} · ${siteDomain}`;
-  const canonical = siteOrigin + text.path;
+  const { locale, text, paths, blog, notFound } = currentPage();
+  const post = blog?.kind === "article" ? blog.post : undefined;
+  const name = post?.title ?? (blog ? text.blog : displayName);
+  const title = notFound ? "Page not found" : `${name} · ${siteDomain}`;
+  const description = post?.description ?? (blog ? text.blogDescription : text.bio);
+  const canonical = siteOrigin + paths[locale];
   return (
     <html lang={locale}>
       <head>
@@ -23,21 +27,23 @@ export default function Document(props: ParentProps) {
         <script>{initialTheme}</script>
         <link rel="preload" as="font" type="font/woff2" href={dmSans} crossorigin="anonymous" />
         <link rel="icon" href="/mark.svg" type="image/svg+xml" />
+        {/* Server-only ElmMarkdown has no client import to pull in its component CSS. */}
+        {post && <link rel="stylesheet" href={articleStyles} />}
         <title>{title}</title>
         {notFound ? (
           <meta name="robots" content="noindex" />
         ) : (
           <>
-            <meta name="description" content={text.bio} />
+            <meta name="description" content={description} />
             <link rel="canonical" href={canonical} />
-            <link rel="alternate" hreflang="en" href={siteOrigin + pages.en.path} />
-            <link rel="alternate" hreflang="ja" href={siteOrigin + pages.ja.path} />
-            <link rel="alternate" hreflang="x-default" href={siteOrigin + pages.en.path} />
-            <meta property="og:type" content="profile" />
+            <link rel="alternate" hreflang="en" href={siteOrigin + paths.en} />
+            <link rel="alternate" hreflang="ja" href={siteOrigin + paths.ja} />
+            <link rel="alternate" hreflang="x-default" href={siteOrigin + paths.en} />
+            <meta property="og:type" content={post ? "article" : blog ? "website" : "profile"} />
             <meta property="og:title" content={title} />
-            <meta property="og:description" content={text.bio} />
+            <meta property="og:description" content={description} />
             <meta property="og:url" content={canonical} />
-            <meta property="og:image" content={`${siteOrigin}/preview.png`} />
+            <meta property="og:image" content={siteOrigin + (post?.cover ?? "/preview.png")} />
           </>
         )}
         <HydrationScript />
