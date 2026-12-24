@@ -13,7 +13,7 @@ mise run setup
 mise run dev
 ```
 
-Alternatively, use Node.js 24 and the pnpm version in `package.json`. Run `pnpm install --frozen-lockfile`, `pnpm exec playwright install --only-shell chromium`, and `pnpm dev`.
+Alternatively, use the Node.js 26 release pinned in `mise.toml` and the pnpm version in `package.json`. Run `pnpm install --frozen-lockfile`, `pnpm exec playwright install --only-shell chromium`, and `pnpm dev`.
 
 `mise run check` runs `pnpm check` (formatting, lint, and types) followed by `pnpm test` (Vitest with coverage, then Playwright).
 
