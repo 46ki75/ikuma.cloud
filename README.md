@@ -59,7 +59,7 @@ cover: ./image/en/cover.webp
 ![A description of the diagram](./image/common/diagram.webp)
 ```
 
-Commit optimized images with the post. Put shared files in `image/common/` and localized ones in `image/en/` or `image/ja/`. Put each image in its own paragraph with translated alt text. Only referenced images are published; each must be at most 1 MB.
+Commit optimized images with the post. Put shared files in `image/common/` and localized ones in `image/en/` or `image/ja/`. Put each image in its own paragraph with translated alt text. An optional image title becomes a visible caption, as in `![Alt text](./image/common/diagram.webp "Caption")`. Only referenced images are published; each must be at most 1 MB.
 
 Drafts can be incomplete and are omitted from the site. Set `draft: false` to preview a post in `pnpm dev` and include it in the next build. Both translations must then pass validation. ElmMarkdown renders the body and highlights code at build time.
 

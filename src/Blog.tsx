@@ -73,7 +73,12 @@ export function Blog(props: { page: BlogPage; locale: Locale }) {
         <ElmMarkdown markdown={`${block}\n\n${definitions}`} class={styles.markdown} />
       ) : (
         <a href={block.src}>
-          <ElmBlockImage src={block.src} alt={block.alt} enableModal={false} />
+          <ElmBlockImage
+            src={block.src}
+            alt={block.alt}
+            caption={block.title}
+            enableModal={false}
+          />
         </a>
       ),
     );

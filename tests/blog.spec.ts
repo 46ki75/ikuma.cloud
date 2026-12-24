@@ -48,6 +48,20 @@ test.describe("prerendered blog", () => {
     await expect(page.getByText("イラスト", { exact: true })).toBeVisible();
   });
 
+  test("shared screenshots keep localized captions and alternative text", async ({ page }) => {
+    const path = "blog/article/amazon-bedrock-open-webui/";
+    await page.goto(`/${path}`);
+    const figure = page.locator("article figure:has(img)").first();
+    const image = figure.locator("img");
+    const url = await image.getAttribute("src");
+    await expect(image).toHaveAttribute("alt", /Amazon Nova Pro selected/);
+    await expect(figure.locator("figcaption")).toContainText("A GUI-based chat application");
+    await page.goto(`/ja/${path}`);
+    await expect(image).toHaveAttribute("src", url!);
+    await expect(image).toHaveAttribute("alt", /Amazon Nova Pro を選択/);
+    await expect(figure.locator("figcaption")).toContainText("アプリケーション開発なしで");
+  });
+
   test("shared illustrations use the same URL with localized alt text", async ({ page }) => {
     for (const [slug, count] of [
       ["leather-shoes-painting", 15],
@@ -85,6 +99,12 @@ test("article assets load locally on narrow screens and the theme remains intera
         `${root}article/production-rag-flow/`,
         `${root}article/llm-tool-call/`,
         `${root}article/leather-shoes-painting/`,
+        `${root}article/amazon-bedrock-open-webui/`,
+        `${root}article/receive-email-amazon-ses-store-in-s3/`,
+        `${root}article/github-actions-oidc-assume-aws-iam-roles/`,
+        `${root}article/deploy-regular-app-to-aws-lambda/`,
+        `${root}article/nitro-nodejs-aws-lambda-runtime/`,
+        `${root}article/create-graphql-api-aws-lambda-rust/`,
       ]),
     );
     for (const path of links) {

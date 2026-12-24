@@ -10,3 +10,21 @@ llm:
 illustration:
   name: { en: Illustration, ja: イラスト }
   icon: ./icons/illustration.svg
+aws:
+  name: { en: AWS, ja: AWS }
+  icon: ./icons/aws.svg
+aws-lambda:
+  name: { en: AWS Lambda, ja: AWS Lambda }
+  icon: ./icons/aws-lambda.svg
+github:
+  name: { en: GitHub, ja: GitHub }
+  icon: ./icons/github.svg
+nodejs:
+  name: { en: Node.js, ja: Node.js }
+  icon: ./icons/nodejs.svg
+graphql:
+  name: { en: GraphQL, ja: GraphQL }
+  icon: ./icons/graphql.svg
+rust:
+  name: { en: Rust, ja: Rust }
+  icon: ./icons/rust.svg
