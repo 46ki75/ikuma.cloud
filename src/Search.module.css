@@ -103,9 +103,6 @@
 }
 
 @media (max-width: 50rem) {
-  main.search {
-    padding-top: 1rem;
-  }
   .tags,
   .panel {
     margin-top: 1rem;

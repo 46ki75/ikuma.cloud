@@ -2,15 +2,15 @@ import { ElmButton, ElmHeading, ElmMdiIcon, ElmParagraph } from "@elmethis/solid
 import { mdiCheck, mdiMagnify } from "@mdi/js";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import type { BlogPage } from "virtual:blog";
-import { AllPosts, PostList, TagLabel } from "./Blog";
+import { PostList, TagLabel } from "./Blog";
 import { pages } from "./pages";
-import { searchIndexPath, searchPath, type Locale } from "./routes";
+import { blogPath, searchIndexPath, type Locale } from "./routes";
 import { searchPosts } from "./search-posts";
 import styles from "./Blog.module.css";
 import controls from "./Search.module.css";
 
-export function Search(props: {
-  page: Extract<BlogPage, { kind: "search" }>;
+export function BlogIndex(props: {
+  page: Extract<BlogPage, { kind: "index" }>;
   locale: Locale;
   query: string;
   onQuery: (query: string) => void;
@@ -24,25 +24,32 @@ export function Search(props: {
     [...new Set(params().getAll("tag"))].filter((id) => page.tags.some((tag) => tag.id === id)),
   );
   const loading = () => keywords().trim() !== "" && bodies() === undefined;
-  const results = createMemo(() => searchPosts(page.posts, bodies(), keywords(), selected()));
+  const results = createMemo(() =>
+    searchPosts(page.posts, bodies(), loading() ? "" : keywords(), selected()),
+  );
+
+  function status() {
+    if (loading()) return text.loading;
+    if (!keywords().trim() && !selected().length) return text.articleCount(page.posts.length);
+    return results().length ? `${text.results}: ${results().length}` : text.noResults;
+  }
 
   // Keep typing local until the results and shareable URL can update together.
   const [draft, setDraft] = createSignal<string>();
   const input = () => draft() ?? keywords();
   let timer: number | undefined;
   let list: HTMLUListElement | undefined;
+  let indexRequested = false;
 
   function restore() {
     clearTimeout(timer);
     setDraft(undefined);
     props.onQuery(location.search);
-  }
 
-  // Static HTML always lists all articles. Read the request-specific query only after hydration.
-  onSettled(() => {
-    restore();
-    window.addEventListener("popstate", restore);
-    const indexReady = fetch(searchIndexPath(locale))
+    // Browsing and tag-only filtering need just the prerendered summaries.
+    if (indexRequested || !new URLSearchParams(location.search).get("q")?.trim()) return;
+    indexRequested = true;
+    return fetch(searchIndexPath(locale))
       .then((response) => {
         if (!response.ok) throw new Error(response.statusText);
         return response.json();
@@ -53,6 +60,12 @@ export function Search(props: {
         setBodies(index);
       })
       .catch(() => setBodies(null));
+  }
+
+  // Static HTML always lists all articles. Read the request-specific query only after hydration.
+  onSettled(() => {
+    const indexReady = restore();
+    window.addEventListener("popstate", restore);
 
     // Don't animate the initial filter or the arrival of full-text matches on shared URLs.
     let destroy: (() => void) | undefined;
@@ -76,7 +89,7 @@ export function Search(props: {
     if (q) next.set("q", q);
     for (const tag of tags) next.append("tag", tag);
     const query = next.size ? `?${next}` : "";
-    const url = searchPath(locale) + query;
+    const url = blogPath(locale) + query;
     if (replace || query === location.search) history.replaceState(null, "", url);
     else history.pushState(null, "", url);
     restore();
@@ -95,13 +108,12 @@ export function Search(props: {
   }
 
   return (
-    <main class={`${styles.index} ${controls.search}`}>
-      <AllPosts locale={locale} />
+    <main class={styles.index}>
       <ElmHeading level={1} class={styles.title}>
-        {text.search}
+        {text.blog}
         <span aria-hidden="true">.</span>
       </ElmHeading>
-      <ElmParagraph>{text.searchDescription}</ElmParagraph>
+      <ElmParagraph>{text.blogDescription}</ElmParagraph>
       <p class={controls.fallback}>{text.noScript}</p>
       <search class={controls.panel}>
         <label class={controls.field}>
@@ -109,8 +121,8 @@ export function Search(props: {
           <input
             type="search"
             name="q"
-            aria-label={text.keywords}
-            placeholder={text.keywords}
+            aria-label={text.search}
+            placeholder={text.search}
             value={input()}
             onCompositionStart={() => clearTimeout(timer)}
             onCompositionEnd={(event) => edit(event.currentTarget.value)}
@@ -151,11 +163,7 @@ export function Search(props: {
             <Show when={bodies() === null && keywords().trim() !== ""}>
               <p>{text.searchError}</p>
             </Show>
-            {loading()
-              ? text.loading
-              : results().length
-                ? `${text.results}: ${results().length}`
-                : text.noResults}
+            {status()}
           </div>
           <Show when={input() || selected().length}>
             <button type="button" class={controls.clear} onClick={() => update("", [])}>

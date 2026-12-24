@@ -2,7 +2,7 @@ import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { dump } from "js-yaml";
 import { contactUrl, profileLinks, siteOrigin } from "./config";
 import { displayName, pageAt, pages } from "./pages";
-import { blogPath, llmsPath, locales, markdownFile, markdownPath, searchPath } from "./routes";
+import { blogPath, llmsPath, locales, markdownFile, markdownPath } from "./routes";
 
 function label(text: string) {
   return text.replaceAll(/\r?\n/g, " ").replaceAll(/[\\[\]]/g, "\\$&");
@@ -23,7 +23,6 @@ function llmsDirectory() {
       "",
       `- ${link(displayName, text.path)}`,
       `- ${link(text.blog, blogPath(locale))}`,
-      `- ${link(text.search, searchPath(locale))}`,
     );
     for (const post of blog.posts) {
       lines.push(`- ${link(post.title, blogPath(locale, post.slug))}`);
@@ -44,20 +43,11 @@ function body({ blog, text, locale }: ReturnType<typeof pageAt>) {
       ...Object.entries(profileLinks).map(([name, url]) => `- [${name}](${url})`),
     ].join("\n");
   }
-  if (blog.kind === "search") {
-    const sections = blog.tags.map((tag) => {
-      const entries = blog.posts
-        .filter((post) => post.tags.some((t) => t.id === tag.id))
-        .map((post) => `- ${link(post.title, blogPath(locale, post.slug))}`);
-      return [`## ${label(tag.name)}`, "", ...entries].join("\n");
-    });
-    return [link(text.allPosts, blogPath(locale)), ...sections].join("\n\n");
-  }
   if (blog.kind === "index") {
-    const entries = blog.posts.map(
-      (post) =>
-        `- ${link(post.title, blogPath(locale, post.slug))} (${post.publishedAt}): ${post.description}`,
-    );
+    const entries = blog.posts.map((post) => {
+      const details = [post.publishedAt, ...post.tags.map((tag) => label(tag.name))].join(" · ");
+      return `- ${link(post.title, blogPath(locale, post.slug))} (${details}): ${post.description}`;
+    });
     return [text.blogDescription, "", ...entries].join("\n");
   }
   const blocks = blog.blocks.map((block) => {

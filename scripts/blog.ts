@@ -3,7 +3,7 @@ import { basename, dirname, join } from "node:path";
 import { load } from "js-yaml";
 import { marked } from "marked";
 import { z } from "zod";
-import { blogPath, locales, searchPath, type Locale } from "../src/routes.ts";
+import { blogPath, locales, type Locale } from "../src/routes.ts";
 
 const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const label = z.string().trim().min(1);
@@ -48,8 +48,7 @@ export type Summary = z.infer<typeof metadata> & {
 };
 type Block = string | { src: string; alt: string; title?: string };
 export type BlogPage =
-  | { kind: "index"; posts: Summary[] }
-  | { kind: "search"; posts: Summary[]; tags: BlogTag[] }
+  | { kind: "index"; posts: Summary[]; tags: BlogTag[] }
   | { kind: "article"; post: Summary; blocks: Block[]; definitions: string };
 
 function parseYaml<T>(
@@ -215,12 +214,11 @@ export function readBlog(root = "content") {
       (a, b) =>
         b.publishedAt.localeCompare(a.publishedAt, "en") || a.slug.localeCompare(b.slug, "en"),
     );
-    pages[blogPath(locale)] = { kind: "index", posts: posts[locale] };
     const tags = new Map(
       posts[locale].flatMap((post) => post.tags.map((tag) => [tag.id, tag] as const)),
     );
-    pages[searchPath(locale)] = {
-      kind: "search",
+    pages[blogPath(locale)] = {
+      kind: "index",
       posts: posts[locale],
       tags: [...tags.values()].sort((a, b) => a.name.localeCompare(b.name, locale)),
     };

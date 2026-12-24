@@ -1,9 +1,10 @@
 import { glob, readFile } from "node:fs/promises";
 import solid from "@solidjs/vite-plugin";
 import { prerender } from "prerender-crawler/vite";
-import { defineConfig, normalizePath, type Plugin } from "vite";
+import { defineConfig, normalizePath, type Connect, type Plugin } from "vite";
 import { readBlog } from "./scripts/blog.ts";
 import {
+  blogPath,
   llmsPath,
   localeRoots,
   locales,
@@ -57,6 +58,28 @@ function blogContent(build?: ReturnType<typeof readBlog>): Plugin {
   };
 }
 
+const redirects = new Map<string, string>(
+  locales.flatMap((locale) => {
+    const blog = blogPath(locale);
+    const old = `${blog}search`;
+    return [
+      [old, blog],
+      [`${old}/`, blog],
+      [`${old}/index.html`, blog],
+      [`${old}/index.md`, markdownPath(blog)],
+      [`${old}/index.json`, searchIndexPath(locale)],
+    ] as const;
+  }),
+);
+
+const redirect: Connect.NextHandleFunction = (request, response, next) => {
+  const url = request.url ?? "";
+  const [path] = url.split("?", 1);
+  const destination = redirects.get(path);
+  if (!destination) return next();
+  response.writeHead(301, { Location: destination + url.slice(path.length) }).end();
+};
+
 const staticSite: Plugin = {
   name: "static-site",
   configEnvironment(name) {
@@ -69,7 +92,16 @@ const staticSite: Plugin = {
       },
     };
   },
+  generateBundle() {
+    if (this.environment.name !== "client") return;
+    this.emitFile({
+      type: "asset",
+      fileName: "_redirects",
+      source: Array.from(redirects, ([from, to]) => `${from} ${to} 301\n`).join(""),
+    });
+  },
   configureServer(server) {
+    server.middlewares.use(redirect);
     // Solid's dev server otherwise skips HTML routes when a client accepts only Markdown.
     server.middlewares.use((request, _response, next) => {
       const path = request.url?.split("?")[0];
@@ -79,6 +111,7 @@ const staticSite: Plugin = {
     });
   },
   async configurePreviewServer(server) {
+    server.middlewares.use(redirect);
     const notFound = await readFile("dist/404.html");
     const directories = new Set<string>();
     for await (const file of glob("**/index.html", { cwd: "dist" })) {

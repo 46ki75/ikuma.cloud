@@ -14,10 +14,6 @@ export function blogPath(locale: Locale, slug?: string) {
   return slug ? `${root}article/${slug}/` : root;
 }
 
-export function searchPath(locale: Locale) {
-  return `${blogPath(locale)}search/`;
-}
-
 export function searchIndexPath(locale: Locale) {
-  return `${searchPath(locale)}index.json`;
+  return `${blogPath(locale)}search.json`;
 }

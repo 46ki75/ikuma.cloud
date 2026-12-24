@@ -6,12 +6,12 @@ import {
   ElmMdiIcon,
   ElmParagraph,
 } from "@elmethis/solid";
-import { mdiArrowLeft, mdiArrowRight, mdiMagnify } from "@mdi/js";
+import { mdiArrowLeft, mdiArrowRight } from "@mdi/js";
 import type { JSX } from "@solidjs/web";
 import { For, NoHydration } from "solid-js";
 import type { BlogPage, BlogTag, Summary } from "virtual:blog";
 import { pages } from "./pages";
-import { blogPath, searchPath, type Locale } from "./routes";
+import { blogPath, type Locale } from "./routes";
 import styles from "./Blog.module.css";
 
 export function TagLabel(props: { tag: BlogTag }) {
@@ -29,7 +29,7 @@ function PostTags(props: { tags: BlogTag[]; locale: Locale }) {
     <span class={styles.tags}>
       <For each={props.tags}>
         {(tag) => (
-          <a class={styles.tag} href={`${searchPath(props.locale)}?tag=${tag.id}`}>
+          <a class={styles.tag} href={`${blogPath(props.locale)}?tag=${tag.id}`}>
             <TagLabel tag={tag} />
           </a>
         )}
@@ -68,40 +68,12 @@ export function PostList(props: {
   );
 }
 
-export function AllPosts(props: { locale: Locale }) {
-  return (
-    <a class={styles.back} href={blogPath(props.locale)}>
-      <ElmMdiIcon path={mdiArrowLeft} size="1.2em" /> {pages[props.locale].allPosts}
-    </a>
-  );
-}
-
-function SearchLink(props: { locale: Locale }) {
-  return (
-    <a class={styles.searchLink} href={searchPath(props.locale)}>
-      <ElmMdiIcon path={mdiMagnify} size="1.3em" /> {pages[props.locale].search}
-    </a>
-  );
-}
-
-export function Blog(props: { page: Exclude<BlogPage, { kind: "search" }>; locale: Locale }) {
+export function BlogArticle(props: {
+  page: Extract<BlogPage, { kind: "article" }>;
+  locale: Locale;
+}) {
   const { page, locale } = props;
   const text = pages[locale];
-  if (page.kind === "index") {
-    return (
-      <main class={styles.index}>
-        <div class={styles.row}>
-          <ElmHeading level={1} class={styles.title}>
-            {text.blog}
-            <span aria-hidden="true">.</span>
-          </ElmHeading>
-          <SearchLink locale={locale} />
-        </div>
-        <ElmParagraph>{text.blogDescription}</ElmParagraph>
-        <PostList posts={page.posts} locale={locale} />
-      </main>
-    );
-  }
   const { post, blocks, definitions } = page;
   // Keep the Markdown parser and Shiki's language bundles out of client JavaScript.
   function renderBlocks() {
@@ -123,10 +95,9 @@ export function Blog(props: { page: Exclude<BlogPage, { kind: "search" }>; local
   }
   return (
     <main class={styles.reader}>
-      <div class={styles.row}>
-        <AllPosts locale={locale} />
-        <SearchLink locale={locale} />
-      </div>
+      <a class={styles.back} href={blogPath(locale)}>
+        <ElmMdiIcon path={mdiArrowLeft} size="1.2em" /> {text.allPosts}
+      </a>
       <article>
         <ElmHeading level={1} class={styles.title}>
           {post.title}

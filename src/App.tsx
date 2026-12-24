@@ -10,8 +10,8 @@ import {
   mdiWeb,
 } from "@mdi/js";
 import { createSignal } from "solid-js";
-import { Blog } from "./Blog";
-import { Search } from "./Search";
+import { BlogArticle } from "./Blog";
+import { BlogIndex } from "./BlogIndex";
 import { contactUrl, profileLinks, siteDomain, siteOrigin } from "./config";
 import { blogPath } from "./routes";
 import { currentPage, displayName, pages } from "./pages";
@@ -75,10 +75,10 @@ export default function App() {
         </div>
       </header>
 
-      {blog?.kind === "search" ? (
-        <Search page={blog} locale={locale} query={searchQuery()} onQuery={setSearchQuery} />
+      {blog?.kind === "index" ? (
+        <BlogIndex page={blog} locale={locale} query={searchQuery()} onQuery={setSearchQuery} />
       ) : blog ? (
-        <Blog page={blog} locale={locale} />
+        <BlogArticle page={blog} locale={locale} />
       ) : notFound ? (
         <main class={styles.notFound}>
           <h1>404 · Page not found</h1>

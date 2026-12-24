@@ -38,16 +38,10 @@ test("publication requires both translations; drafts emit no routes or assets", 
   const warn = t.mock.method(console, "warn", () => {});
   const { pages, assets, search } = read();
   assert.match(warn.mock.calls[0].arguments[0], /Unused blog tags: art/);
-  assert.deepEqual(Object.keys(pages), [
-    "/blog/",
-    "/blog/search/",
-    "/ja/blog/",
-    "/ja/blog/search/",
-  ]);
+  assert.deepEqual(Object.keys(pages), ["/blog/", "/ja/blog/"]);
   assert.deepEqual(search, { en: {}, ja: {} });
-  assert.deepEqual(pages["/blog/search/"], { kind: "search", posts: [], tags: [] });
   assert.equal(assets.size, 0);
-  assert.deepEqual(pages["/blog/"], { kind: "index", posts: [] });
+  assert.deepEqual(pages["/blog/"], { kind: "index", posts: [], tags: [] });
 });
 
 test("translations share one asset, keep reference links and localize tags", (t) => {
@@ -149,6 +143,7 @@ test("a local tag SVG is shared across languages and published only when used", 
     const page = pages[path];
     assert.equal(page.kind, "index");
     assert.deepEqual(page.posts[0].tags, [{ id: "art", name, icon: url }]);
+    assert.deepEqual(page.tags, page.posts[0].tags);
   }
   write("article.yaml", "draft: true\ntags: [art]");
   t.mock.method(console, "warn", () => {});

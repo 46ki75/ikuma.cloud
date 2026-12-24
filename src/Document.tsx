@@ -31,7 +31,6 @@ export default function Document(props: ParentProps) {
           <meta name="robots" content="noindex" />
         ) : (
           <>
-            {blog?.kind === "search" && <meta name="robots" content="noindex" />}
             <meta name="description" content={description} />
             <link rel="canonical" href={canonical} />
             <link rel="alternate" type="text/markdown" href={markdownPath(paths[locale])} />

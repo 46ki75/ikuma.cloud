@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { checkNarrowPage, monitorLocalAssets, origin } from "./site";
 
-const search = "/blog/search/";
-const index = `${search}index.json`;
+const search = "/blog/";
+const index = `${search}search.json`;
 const titles = "main li h2 a";
 
-test("only search loads the local full-text index and ranks titles before body matches", async ({
+test("the blog loads full text once on the first keyword and ranks titles above body matches", async ({
   page,
   baseURL,
 }) => {
@@ -15,12 +15,18 @@ test("only search loads the local full-text index and ranks titles before body m
     if (request.url().endsWith(index)) requests.push(request.url());
   });
   await page.goto("/blog/article/production-rag-flow/");
+  await expect(page.getByRole("link", { name: "Search articles" })).toHaveCount(0);
   await page.getByRole("link", { name: "All posts" }).click();
-  const count = await page.locator(titles).count();
-  expect(requests).toEqual([]);
-  await page.getByRole("link", { name: "Search articles" }).click();
   await expect(page).toHaveURL(search);
-  const field = page.getByRole("searchbox");
+  await expect(page.locator("h1")).toHaveAccessibleName("Blog");
+  const count = await page.locator(titles).count();
+  await expect(page.getByRole("status")).toHaveText(`${count} articles`);
+  const field = page.getByRole("searchbox", { name: "Search articles" });
+  await field.focus();
+  await field.fill("  ");
+  await field.press("Enter");
+  await field.clear();
+  expect(requests).toEqual([]);
   await field.fill("Ｒｕｓｔ");
   await expect(page.locator(titles).first()).toContainText("GraphQL API on AWS Lambda with Rust");
   await expect(page.locator(titles).filter({ hasText: "Nitro" })).toHaveCount(1);
@@ -41,7 +47,11 @@ test("only search loads the local full-text index and ranks titles before body m
 test("tag links, multi-tag intersections, and shared searches work in both languages", async ({
   page,
 }) => {
-  await page.goto("/blog/");
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith(index)) requests.push(new URL(request.url()).pathname);
+  });
+  await page.goto(search);
   const tag = page.getByRole("link", { name: "AWS", exact: true }).first();
   await expect(tag).toHaveAttribute("href", `${search}?tag=aws`);
   await tag.click();
@@ -56,6 +66,7 @@ test("tag links, multi-tag intersections, and shared searches work in both langu
   await expect(aws).toHaveAttribute("aria-pressed", "true");
   await page.goForward();
   await expect(ai).toHaveAttribute("aria-pressed", "true");
+  expect(requests).toEqual([]);
   await page.getByRole("searchbox").fill("LiteLLM");
   const params = "?q=LiteLLM&tag=aws&tag=ai";
   await expect(page).toHaveURL(search + params);
@@ -68,6 +79,8 @@ test("tag links, multi-tag intersections, and shared searches work in both langu
   await expect(page.locator(titles)).toContainText("のモデルを使用する方法");
   await expect(aws).toHaveAttribute("aria-pressed", "true");
   await expect(ai).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("status")).toHaveText("検索結果: 1");
+  expect(new Set(requests)).toEqual(new Set([index, `/ja${index}`]));
   await page.locator(titles).click();
   await page.locator("article").getByRole("link", { name: "LLM", exact: true }).click();
   await expect(page).toHaveURL(`/ja${search}?tag=llm`);
@@ -180,7 +193,7 @@ test("only interactive result changes animate, and reduced motion opts out", asy
   }
 });
 
-test("search pages are readable without JavaScript and indexes contain only localized content", async ({
+test("blog indexes stay crawlable without JavaScript and contain only localized content", async ({
   browser,
   request,
 }) => {
@@ -195,7 +208,9 @@ test("search pages are readable without JavaScript and indexes contain only loca
       "href",
       `${origin}/ja${search}`,
     );
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
+    await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+    await expect(page.locator("h1")).toHaveAccessibleName(prefix ? "ブログ" : "Blog");
+    await expect(page.locator(titles)).toHaveCount(9);
     await expect(page.getByRole("searchbox")).not.toBeVisible();
     await expect(page.getByText(/JavaScript/)).toBeVisible();
     const json = await request.get(prefix + index);
@@ -214,6 +229,25 @@ test("search pages are readable without JavaScript and indexes contain only loca
     expect(bodies["leather-shoes-painting"]).toContain(prefix ? "メリージェーン" : "Mary Janes");
   }
   await page.close();
+});
+
+test("legacy search URLs redirect to the matching blog without losing filters", async ({
+  request,
+}) => {
+  const query = "?q=lambda&tag=aws&tag=rust";
+  for (const root of [search, `/ja${search}`]) {
+    for (const [from, to] of [
+      ["search", ""],
+      ["search/", ""],
+      ["search/index.html", ""],
+      ["search/index.md", "index.md"],
+      ["search/index.json", "search.json"],
+    ]) {
+      const response = await request.get(root + from + query, { maxRedirects: 0 });
+      expect(response.status()).toBe(301);
+      expect(response.headers().location).toBe(root + to + query);
+    }
+  }
 });
 
 test("a failed index request still allows metadata and tag searches", async ({ page }) => {

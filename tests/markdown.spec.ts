@@ -27,7 +27,7 @@ test("llms.txt and HTML discover every published Markdown page in both languages
     const articles = await page
       .locator("main li h2 a")
       .evaluateAll((links) => links.map((link) => link.getAttribute("href")!));
-    const paths = [root, `${root}blog/`, `${root}blog/search/`, ...articles];
+    const paths = [root, `${root}blog/`, ...articles];
     expect(Array.from(section.matchAll(/\]\(([^)]+)\)/g), (match) => match[1])).toEqual(
       paths.map((path) => `${origin}${path}index.md`),
     );
@@ -52,10 +52,8 @@ test("llms.txt and HTML discover every published Markdown page in both languages
       if (path === root) {
         expect(body).toContain(await page.locator("main p").innerText());
         expect(body).toContain(`${origin}${root}blog/index.md`);
-      } else if (path === `${root}blog/search/`) {
-        expect(body).toContain(`## ${locale === "en" ? "Illustration" : "イラスト"}\n`);
-        expect(body).toContain(`](${origin}${root}blog/article/leather-shoes-painting/index.md)`);
       } else if (path === `${root}blog/`) {
+        expect(body).toContain(locale === "en" ? "Illustration" : "イラスト");
         for (const article of articles) expect(body).toContain(`](${origin}${article}index.md)`);
       } else {
         expect(metadata).toMatchObject({

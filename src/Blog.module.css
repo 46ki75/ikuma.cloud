@@ -125,34 +125,11 @@
   align-items: center;
   gap: 0.35em;
 }
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.reader .row {
+.back {
   margin-bottom: 2rem;
-}
-.index > .back {
-  margin-bottom: 0.7rem;
-}
-.back,
-.searchLink {
   min-height: 2.75rem;
   font-size: 0.95rem;
   font-weight: 600;
-}
-.index .searchLink {
-  background: var(--elmethis-color-surface-raised);
-  border: 1px solid var(--elmethis-color-divider);
-  border-radius: 0.3rem;
-  padding-inline: 1rem;
-}
-.index .searchLink:hover {
-  border-color: var(--elmethis-color-primary);
-  text-decoration: none;
 }
 .reader .meta {
   padding-block: 0.5rem 2rem;
@@ -202,12 +179,11 @@
 }
 
 @media (max-width: 50rem) {
+  .index {
+    padding-top: 1.5rem;
+  }
   .index > .title {
     font-size: clamp(2rem, 10vw, 3rem);
-  }
-  .index .searchLink {
-    padding-inline: 0.65rem;
-    font-size: 0.875rem;
   }
   .entry {
     grid-template-columns: minmax(0, 1fr);

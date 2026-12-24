@@ -65,13 +65,13 @@ Drafts can be incomplete and are omitted from the site. Set `draft: false` to pr
 
 ## Blog search
 
-`/blog/search/` and `/ja/blog/search/` search the current language. Share a search with `q` and repeated `tag` parameters, for example `/blog/search/?q=lambda&tag=aws&tag=rust`. Tag links use the stable IDs in `content/tags.yaml`, not translated names.
+Search directly on `/blog/` or `/ja/blog/`. Share a search with `q` and repeated `tag` parameters, for example `/blog/?q=lambda&tag=aws&tag=rust`. Tag links use the stable IDs in `content/tags.yaml`, not translated names.
 
 Every space-separated keyword and selected tag must match. Keywords use case-insensitive, Unicode-normalized substring matching. Matches in titles rank above tag names, descriptions, and article bodies, in that order. Ties keep the blog index order.
 
 Typing updates results and the URL after a 150 ms pause. Enter, clearing the search, and tag changes apply immediately. Japanese IME input waits for composition to finish. Result transitions respect reduced motion preferences.
 
-Only the search page loads its local `index.json`, which maps published slugs to plain article text. If it fails to load, metadata search and tag filtering still work. Without JavaScript, the page lists all articles. Its `index.md` groups articles by tag.
+Browsing and tag filters use the prerendered article summaries. Only the first nonblank keyword query loads the current language’s `search.json`, which maps published slugs to plain article text. If it fails to load, metadata search and tag filtering still work. Without JavaScript, the blog lists all articles. Its `index.md` includes localized tags alongside each article.
 
 ## Markdown for agents
 
@@ -86,5 +86,7 @@ Run `pnpm build` and inspect the result with `pnpm preview`. After installing de
 `src/config.ts` defines the site domain and default origin. Set `VITE_SITE_URL` at build time to override the origin for canonical, alternate-language, Open Graph, Markdown, and privacy URLs. Branding and email stay unchanged.
 
 Publish `dist/` at the root of a static host. Serve directory indexes, `.md` as `text/markdown; charset=utf-8`, and `/llms.txt` as `text/plain; charset=utf-8`. Return `404.html` with HTTP 404 for missing paths. Do not use an SPA fallback.
+
+The old `/blog/search/` and `/ja/blog/search/` pages are no longer generated. Development and preview redirect them to the corresponding blog indexes. The build emits `dist/_redirects` for compatible hosts. On other hosts, configure equivalent permanent redirects that preserve query strings to keep old links working.
 
 The static build includes only the posts in this repository. The privacy policy still links to `/privacy` and `/ja/privacy` on the configured origin. Keep the old site serving unmigrated routes until they are moved.

@@ -1,7 +1,7 @@
 import { getHydrationWriter, getRequestEvent, takeHydrationValue } from "@solidjs/web";
 import blogPages, { type BlogPage } from "virtual:blog";
 import { siteOrigin } from "./config";
-import { blogPath, localeRoots, searchPath } from "./routes";
+import { blogPath, localeRoots } from "./routes";
 
 export const displayName = "Ikuma Yamashita";
 
@@ -15,8 +15,7 @@ export const pages = {
     blogDescription: "Notes on cloud engineering, software development, and illustration.",
     allPosts: "All posts",
     search: "Search articles",
-    searchDescription: "Search titles, descriptions, tags, and article text.",
-    keywords: "Keywords",
+    articleCount: (count: number) => `${count} ${count === 1 ? "article" : "articles"}`,
     matchTags: "Match all selected tags",
     clear: "Clear all",
     loading: "Searching…",
@@ -42,8 +41,7 @@ export const pages = {
     blogDescription: "クラウド、ソフトウェア開発、イラストについての記録。",
     allPosts: "記事一覧",
     search: "記事を検索",
-    searchDescription: "タイトル、概要、タグ、本文から記事を検索できます。",
-    keywords: "キーワード",
+    articleCount: (count: number) => `全${count}件`,
     matchTags: "選択したタグをすべて含む記事",
     clear: "すべてクリア",
     loading: "検索中…",
@@ -86,17 +84,12 @@ export function pageAt(path: string) {
   const locale = !notFound && path.startsWith(localeRoots.ja) ? "ja" : "en";
   const alternate = locale === "en" ? "ja" : "en";
   const post = blog?.kind === "article" ? blog.post : undefined;
-  const search = blog?.kind === "search";
-  const paths = search
-    ? { en: searchPath("en"), ja: searchPath("ja") }
-    : blog
-      ? { en: blogPath("en", post?.slug), ja: blogPath("ja", post?.slug) }
-      : localeRoots;
+  const paths = blog
+    ? { en: blogPath("en", post?.slug), ja: blogPath("ja", post?.slug) }
+    : localeRoots;
   const text = pages[locale];
-  const name = search ? text.search : (post?.title ?? (blog ? text.blog : displayName));
-  const description = search
-    ? text.searchDescription
-    : (post?.description ?? (blog ? text.blogDescription : text.bio));
+  const name = post?.title ?? (blog ? text.blog : displayName);
+  const description = post?.description ?? (blog ? text.blogDescription : text.bio);
   const canonical = siteOrigin + paths[locale];
   return {
     locale,
