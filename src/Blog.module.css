@@ -52,7 +52,9 @@
 }
 .entry {
   display: grid;
-  grid-template-columns: 30% 1fr auto;
+  position: relative;
+  align-items: center;
+  grid-template-columns: 30% minmax(0, 1fr) auto;
   gap: clamp(1.25rem, 3vw, 2.75rem);
   padding-block: 2rem;
 }
@@ -69,16 +71,27 @@
   border-radius: 0.4rem;
 }
 .entry h2 {
+  position: static;
   margin-block: 0.45rem 0.7rem;
   font-size: clamp(1.35rem, 2.2vw, 1.8rem);
   letter-spacing: -0.03em;
   line-height: 1.24;
   text-wrap: balance;
 }
-.entry:hover {
-  text-decoration: none;
+.entry h2 a {
+  display: inline;
 }
-.entry:hover h2 {
+/* Stretch the title link across the card without nesting the independent tag links. */
+.entry h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.entry .tag {
+  position: relative;
+  z-index: 1;
+}
+.entry h2 a:hover {
   text-decoration: underline var(--elmethis-color-primary) 2px;
   text-underline-offset: 0.2em;
 }
@@ -112,10 +125,34 @@
   align-items: center;
   gap: 0.35em;
 }
-.back {
-  margin-bottom: 2.5rem;
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.reader .row {
+  margin-bottom: 2rem;
+}
+.index > .back {
+  margin-bottom: 0.7rem;
+}
+.back,
+.searchLink {
+  min-height: 2.75rem;
   font-size: 0.95rem;
   font-weight: 600;
+}
+.index .searchLink {
+  background: var(--elmethis-color-surface-raised);
+  border: 1px solid var(--elmethis-color-divider);
+  border-radius: 0.3rem;
+  padding-inline: 1rem;
+}
+.index .searchLink:hover {
+  border-color: var(--elmethis-color-primary);
+  text-decoration: none;
 }
 .reader .meta {
   padding-block: 0.5rem 2rem;
@@ -165,8 +202,15 @@
 }
 
 @media (max-width: 50rem) {
+  .index > .title {
+    font-size: clamp(2rem, 10vw, 3rem);
+  }
+  .index .searchLink {
+    padding-inline: 0.65rem;
+    font-size: 0.875rem;
+  }
   .entry {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.25rem;
   }
   .entry > div,

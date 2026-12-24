@@ -34,13 +34,14 @@ test.describe("prerendered blog", () => {
 
   test("tag icons accompany localized names on the index and article", async ({ page }) => {
     await page.goto("/blog/");
-    const card = page.locator('main a[href="/blog/article/leather-shoes-painting/"]');
+    const article = page.locator('a[href="/blog/article/leather-shoes-painting/"]');
+    const card = page.locator("main li").filter({ has: article });
     const icon = card.locator('img[src^="/content/icons/"]');
     await expect(icon).toBeVisible();
     await expect(icon).toHaveAttribute("alt", "");
     await expect(card.getByText("Illustration", { exact: true })).toBeVisible();
     const src = await icon.getAttribute("src");
-    await card.click();
+    await article.click();
     const articleIcon = page.locator('article img[src^="/content/icons/"]');
     await expect(articleIcon).toHaveAttribute("src", src!);
     await page.getByRole("link", { name: "日本語" }).click();
@@ -92,7 +93,7 @@ test("article assets load locally on narrow screens and the theme remains intera
   for (const root of ["/blog/", "/ja/blog/"]) {
     await checkNarrowPage(page, root);
     const links = await page
-      .locator("main li a")
+      .locator("main li h2 a")
       .evaluateAll((anchors) => anchors.map((a) => a.getAttribute("href")!));
     expect(links).toEqual(
       expect.arrayContaining([

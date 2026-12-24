@@ -1,7 +1,7 @@
 import { getHydrationWriter, getRequestEvent, takeHydrationValue } from "@solidjs/web";
 import blogPages, { type BlogPage } from "virtual:blog";
 import { siteOrigin } from "./config";
-import { blogPath, localeRoots } from "./routes";
+import { blogPath, localeRoots, searchPath } from "./routes";
 
 export const displayName = "Ikuma Yamashita";
 
@@ -14,6 +14,16 @@ export const pages = {
     blog: "Blog",
     blogDescription: "Notes on cloud engineering, software development, and illustration.",
     allPosts: "All posts",
+    search: "Search articles",
+    searchDescription: "Search titles, descriptions, tags, and article text.",
+    keywords: "Keywords",
+    matchTags: "Match all selected tags",
+    clear: "Clear all",
+    loading: "Searching…",
+    searchError: "Full text is unavailable. Searching titles, descriptions, and tags only.",
+    noResults: "No articles found. Try another keyword or remove a tag.",
+    results: "Results",
+    noScript: "Search requires JavaScript. All articles are listed below.",
     updated: "Updated",
     featured: "Featured",
     readBlog: "Read the blog",
@@ -31,6 +41,16 @@ export const pages = {
     blog: "ブログ",
     blogDescription: "クラウド、ソフトウェア開発、イラストについての記録。",
     allPosts: "記事一覧",
+    search: "記事を検索",
+    searchDescription: "タイトル、概要、タグ、本文から記事を検索できます。",
+    keywords: "キーワード",
+    matchTags: "選択したタグをすべて含む記事",
+    clear: "すべてクリア",
+    loading: "検索中…",
+    searchError: "本文を読み込めませんでした。タイトル、概要、タグのみを検索します。",
+    noResults: "記事が見つかりません。キーワードを変えるか、タグを外してください。",
+    results: "検索結果",
+    noScript: "検索には JavaScript が必要です。ここではすべての記事を表示しています。",
     updated: "更新",
     featured: "おすすめ",
     readBlog: "ブログを読む",
@@ -66,12 +86,17 @@ export function pageAt(path: string) {
   const locale = !notFound && path.startsWith(localeRoots.ja) ? "ja" : "en";
   const alternate = locale === "en" ? "ja" : "en";
   const post = blog?.kind === "article" ? blog.post : undefined;
-  const paths = blog
-    ? { en: blogPath("en", post?.slug), ja: blogPath("ja", post?.slug) }
-    : localeRoots;
+  const search = blog?.kind === "search";
+  const paths = search
+    ? { en: searchPath("en"), ja: searchPath("ja") }
+    : blog
+      ? { en: blogPath("en", post?.slug), ja: blogPath("ja", post?.slug) }
+      : localeRoots;
   const text = pages[locale];
-  const name = post?.title ?? (blog ? text.blog : displayName);
-  const description = post?.description ?? (blog ? text.blogDescription : text.bio);
+  const name = search ? text.search : (post?.title ?? (blog ? text.blog : displayName));
+  const description = search
+    ? text.searchDescription
+    : (post?.description ?? (blog ? text.blogDescription : text.bio));
   const canonical = siteOrigin + paths[locale];
   return {
     locale,

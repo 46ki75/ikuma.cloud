@@ -6,61 +6,94 @@ import {
   ElmMdiIcon,
   ElmParagraph,
 } from "@elmethis/solid";
-import { mdiArrowLeft, mdiArrowRight } from "@mdi/js";
+import { mdiArrowLeft, mdiArrowRight, mdiMagnify } from "@mdi/js";
 import { For, NoHydration } from "solid-js";
-import type { BlogPage, BlogTag } from "virtual:blog";
+import type { BlogPage, BlogTag, Summary } from "virtual:blog";
 import { pages } from "./pages";
-import { blogPath, type Locale } from "./routes";
+import { blogPath, searchPath, type Locale } from "./routes";
 import styles from "./Blog.module.css";
 
-function PostTags(props: { tags: BlogTag[] }) {
+export function TagLabel(props: { tag: BlogTag }) {
+  return (
+    <>
+      {props.tag.icon && <ElmInlineIcon src={props.tag.icon} alt="" />}
+      {props.tag.name}
+    </>
+  );
+}
+
+function PostTags(props: { tags: BlogTag[]; locale: Locale }) {
   if (!props.tags.length) return null;
   return (
     <span class={styles.tags}>
       <For each={props.tags}>
         {(tag) => (
-          <span class={styles.tag}>
-            {tag.icon && <ElmInlineIcon src={tag.icon} alt="" />}
-            {tag.name}
-          </span>
+          <a class={styles.tag} href={`${searchPath(props.locale)}?tag=${tag.id}`}>
+            <TagLabel tag={tag} />
+          </a>
         )}
       </For>
     </span>
   );
 }
 
-export function Blog(props: { page: BlogPage; locale: Locale }) {
+export function PostList(props: { posts: Summary[]; locale: Locale }) {
+  return (
+    <ul class={styles.list}>
+      <For each={props.posts}>
+        {(post) => (
+          <li class={styles.entry}>
+            {post.cover && <img src={post.cover} alt="" />}
+            <div>
+              <div class={styles.meta}>
+                <time datetime={post.publishedAt}>{post.publishedAt}</time>
+                {post.featured && <strong>{pages[props.locale].featured}</strong>}
+                <PostTags tags={post.tags} locale={props.locale} />
+              </div>
+              <ElmHeading level={2}>
+                <a href={blogPath(props.locale, post.slug)}>{post.title}</a>
+              </ElmHeading>
+              <ElmParagraph>{post.description}</ElmParagraph>
+            </div>
+            <ElmMdiIcon path={mdiArrowRight} size="1.45rem" />
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}
+
+export function AllPosts(props: { locale: Locale }) {
+  return (
+    <a class={styles.back} href={blogPath(props.locale)}>
+      <ElmMdiIcon path={mdiArrowLeft} size="1.2em" /> {pages[props.locale].allPosts}
+    </a>
+  );
+}
+
+function SearchLink(props: { locale: Locale }) {
+  return (
+    <a class={styles.searchLink} href={searchPath(props.locale)}>
+      <ElmMdiIcon path={mdiMagnify} size="1.3em" /> {pages[props.locale].search}
+    </a>
+  );
+}
+
+export function Blog(props: { page: Exclude<BlogPage, { kind: "search" }>; locale: Locale }) {
   const { page, locale } = props;
   const text = pages[locale];
   if (page.kind === "index") {
     return (
       <main class={styles.index}>
-        <ElmHeading level={1} class={styles.title}>
-          {text.blog}
-          <span aria-hidden="true">.</span>
-        </ElmHeading>
+        <div class={styles.row}>
+          <ElmHeading level={1} class={styles.title}>
+            {text.blog}
+            <span aria-hidden="true">.</span>
+          </ElmHeading>
+          <SearchLink locale={locale} />
+        </div>
         <ElmParagraph>{text.blogDescription}</ElmParagraph>
-        <ul class={styles.list}>
-          <For each={page.posts}>
-            {(post) => (
-              <li>
-                <a class={styles.entry} href={blogPath(locale, post.slug)}>
-                  {post.cover && <img src={post.cover} alt="" />}
-                  <div>
-                    <div class={styles.meta}>
-                      <time datetime={post.publishedAt}>{post.publishedAt}</time>
-                      {post.featured && <strong>{text.featured}</strong>}
-                      <PostTags tags={post.tags} />
-                    </div>
-                    <ElmHeading level={2}>{post.title}</ElmHeading>
-                    <ElmParagraph>{post.description}</ElmParagraph>
-                  </div>
-                  <ElmMdiIcon path={mdiArrowRight} size="1.45rem" />
-                </a>
-              </li>
-            )}
-          </For>
-        </ul>
+        <PostList posts={page.posts} locale={locale} />
       </main>
     );
   }
@@ -85,9 +118,10 @@ export function Blog(props: { page: BlogPage; locale: Locale }) {
   }
   return (
     <main class={styles.reader}>
-      <a class={styles.back} href={blogPath(locale)}>
-        <ElmMdiIcon path={mdiArrowLeft} size="1.2em" /> {text.allPosts}
-      </a>
+      <div class={styles.row}>
+        <AllPosts locale={locale} />
+        <SearchLink locale={locale} />
+      </div>
       <article>
         <ElmHeading level={1} class={styles.title}>
           {post.title}
@@ -99,7 +133,7 @@ export function Blog(props: { page: BlogPage; locale: Locale }) {
               {text.updated} <time datetime={post.updatedAt}>{post.updatedAt}</time>
             </span>
           )}
-          <PostTags tags={post.tags} />
+          <PostTags tags={post.tags} locale={locale} />
         </div>
         <div class={styles.body}>
           <NoHydration>{renderBlocks()}</NoHydration>

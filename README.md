@@ -63,6 +63,14 @@ Commit optimized images with the post. Put shared files in `image/common/` and l
 
 Drafts can be incomplete and are omitted from the site. Set `draft: false` to preview a post in `pnpm dev` and include it in the next build. Both translations must then pass validation. ElmMarkdown renders the body and highlights code at build time.
 
+## Blog search
+
+`/blog/search/` and `/ja/blog/search/` search the current language. Share a search with `q` and repeated `tag` parameters, for example `/blog/search/?q=lambda&tag=aws&tag=rust`. Tag links use the stable IDs in `content/tags.yaml`, not translated names.
+
+Every space-separated keyword and selected tag must match. Keywords use case-insensitive, Unicode-normalized substring matching. Matches in titles rank above tag names, descriptions, and article bodies, in that order. Ties keep the blog index order.
+
+Only the search page loads its local `index.json`, which maps published slugs to plain article text. If it fails to load, metadata search and tag filtering still work. Without JavaScript, the page lists all articles. Its `index.md` groups articles by tag.
+
 ## Markdown for agents
 
 Every published directory has an `index.md` alongside `index.html`, including `/index.md`, `/ja/blog/index.md`, and `/blog/article/<slug>/index.md`. The path selects the format, not the `Accept` header. HTML links to its Markdown alternate and to `/llms.txt`, a bilingual directory of all published Markdown pages.

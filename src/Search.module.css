@@ -1,0 +1,116 @@
+.panel {
+  margin-top: 1.5rem;
+}
+
+.fallback {
+  display: none;
+}
+@media (scripting: none) {
+  .fallback {
+    display: block;
+  }
+  .panel {
+    display: none;
+  }
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: 1rem;
+  background-color: var(--elmethis-color-surface-raised);
+  border: 1px solid var(--elmethis-color-divider);
+  border-radius: 0.4rem;
+  cursor: text;
+}
+.field:focus-within {
+  border-color: var(--elmethis-color-primary);
+  box-shadow: 0 0 0 3px var(--elmethis-color-primary-hover);
+}
+.field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 3.25rem;
+  font: inherit;
+  font-size: 1.1rem;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: inherit;
+}
+.field input::placeholder {
+  color: var(--elmethis-color-neutral);
+}
+.tags {
+  margin: 1.5rem 0 0;
+  border: none;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tags legend {
+  padding: 0;
+  margin-bottom: 0.8rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.tags .filter {
+  color: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--elmethis-color-divider);
+  background: var(--elmethis-color-surface-raised);
+  font-size: 0.9rem;
+  font-weight: 580;
+  border-radius: 2rem;
+  min-height: 2.5rem;
+  box-shadow: none;
+}
+.tags .filter[aria-pressed="true"],
+.tags .filter:hover {
+  background: var(--elmethis-color-primary-hover);
+  border-color: var(--elmethis-color-primary);
+}
+.tags .filter:focus-visible {
+  outline: 2px solid var(--elmethis-color-neutral-strong);
+  outline-offset: 2px;
+}
+.summary {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+.clear {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  flex: none;
+  padding: 0.7rem 0;
+  text-decoration: underline var(--elmethis-color-primary) 2px;
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.panel + ul {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 50rem) {
+  main.search {
+    padding-top: 1rem;
+  }
+  .tags,
+  .panel {
+    margin-top: 1rem;
+  }
+  .tags .filter {
+    font-size: 0.85rem;
+  }
+}

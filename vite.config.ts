@@ -3,7 +3,14 @@ import solid from "@solidjs/vite-plugin";
 import { prerender } from "prerender-crawler/vite";
 import { defineConfig, normalizePath, type Plugin } from "vite";
 import { readBlog } from "./scripts/blog.ts";
-import { llmsPath, localeRoots, markdownFile, markdownPath } from "./src/routes.ts";
+import {
+  llmsPath,
+  localeRoots,
+  locales,
+  markdownFile,
+  markdownPath,
+  searchIndexPath,
+} from "./src/routes.ts";
 
 function blogContent(build?: ReturnType<typeof readBlog>): Plugin {
   return {
@@ -20,11 +27,25 @@ function blogContent(build?: ReturnType<typeof readBlog>): Plugin {
     },
     async buildStart() {
       if (!build || this.environment.name !== "client") return;
+      for (const locale of locales) {
+        this.emitFile({
+          type: "asset",
+          fileName: searchIndexPath(locale).slice(1),
+          source: JSON.stringify(build.search[locale]),
+        });
+      }
       for (const [url, path] of build.assets) {
         this.emitFile({ type: "asset", fileName: url.slice(1), source: await readFile(path) });
       }
     },
     configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = request.url?.split("?")[0];
+        const locale = locales.find((locale) => path === searchIndexPath(locale));
+        if (!locale) return next();
+        response.setHeader("Content-Type", "application/json; charset=utf-8");
+        response.end(JSON.stringify(readBlog().search[locale]));
+      });
       server.watcher.on("all", (_, path) => {
         if (!normalizePath(path).startsWith(`${server.config.root}/content/`)) return;
         const graph = server.environments.ssr.moduleGraph;

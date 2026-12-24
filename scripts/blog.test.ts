@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { searchPosts } from "../src/search-posts.ts";
 import { readBlog } from "./blog.ts";
 
 const source = `---
@@ -35,9 +36,16 @@ test("publication requires both translations; drafts emit no routes or assets", 
   assert.throws(read, /ja\.md/);
   write("article.yaml", "draft: true\ntags: [art]");
   const warn = t.mock.method(console, "warn", () => {});
-  const { pages, assets } = read();
+  const { pages, assets, search } = read();
   assert.match(warn.mock.calls[0].arguments[0], /Unused blog tags: art/);
-  assert.deepEqual(Object.keys(pages), ["/blog/", "/ja/blog/"]);
+  assert.deepEqual(Object.keys(pages), [
+    "/blog/",
+    "/blog/search/",
+    "/ja/blog/",
+    "/ja/blog/search/",
+  ]);
+  assert.deepEqual(search, { en: {}, ja: {} });
+  assert.deepEqual(pages["/blog/search/"], { kind: "search", posts: [], tags: [] });
   assert.equal(assets.size, 0);
   assert.deepEqual(pages["/blog/"], { kind: "index", posts: [] });
 });
@@ -49,12 +57,44 @@ test("translations share one asset, keep reference links and localize tags", (t)
   assert.equal(assets.size, 1);
   const page = pages["/ja/blog/article/example/"];
   assert.equal(page.kind, "article");
-  assert.deepEqual(page.post.tags, [{ name: "アート", icon: undefined }]);
+  assert.deepEqual(page.post.tags, [{ id: "art", name: "アート", icon: undefined }]);
   assert.equal(page.definitions, "[docs]: https://example.org/");
   assert.deepEqual(page.blocks[1], {
     src: "/content/blog/example/image/common/diagram.svg",
     alt: "図",
   });
+});
+
+test("search includes visible Markdown, code, alt text and captions, but not link targets or comments", (t) => {
+  const { write, read } = fixture(t);
+  write(
+    "ja.md",
+    source.replace("Read", "読**む**").replace("diagram.svg)", 'diagram.svg "Caption")') +
+      "\n<!-- hidden -->\n\n```ts\nexample()\n```\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n",
+  );
+  const { search } = read();
+  assert.equal(search.en.example, "Read the docs. A diagram");
+  assert.equal(search.ja.example, "読む the docs. A diagram Caption example() A B 1 2");
+});
+
+test("keywords must all match and rank by title, tag, description, then article body", (t) => {
+  const { write, read } = fixture(t);
+  write("ja.md", source);
+  const page = read().pages["/blog/"];
+  assert.equal(page.kind, "index");
+  const base = { ...page.posts[0], description: "A test post" };
+  const posts = [
+    { ...base, slug: "body" },
+    { ...base, slug: "summary", description: "sketch" },
+    { ...base, slug: "tag", tags: [{ id: "sketch", name: "Sketch" }] },
+    { ...base, slug: "title", title: "Sketch" },
+  ];
+  const bodies = { body: "Sketch" };
+  const find = (query: string) => searchPosts(posts, bodies, query, []).map((p) => p.slug);
+  assert.deepEqual(find("ＳＫＥＴＣＨ"), ["title", "tag", "summary", "body"]);
+  assert.deepEqual(find("art　sketch"), ["title", "summary", "body"]);
+  assert.deepEqual(find("example"), ["body", "summary", "tag"]);
+  assert.deepEqual(find("   "), ["body", "summary", "tag", "title"]);
 });
 
 test("article blocks share one set of link definitions without leaking image references", (t) => {
@@ -108,7 +148,7 @@ test("a local tag SVG is shared across languages and published only when used", 
   ]) {
     const page = pages[path];
     assert.equal(page.kind, "index");
-    assert.deepEqual(page.posts[0].tags, [{ name, icon: url }]);
+    assert.deepEqual(page.posts[0].tags, [{ id: "art", name, icon: url }]);
   }
   write("article.yaml", "draft: true\ntags: [art]");
   t.mock.method(console, "warn", () => {});

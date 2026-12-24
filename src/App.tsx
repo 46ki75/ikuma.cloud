@@ -9,7 +9,9 @@ import {
   mdiMapMarkerOutline,
   mdiWeb,
 } from "@mdi/js";
+import { createSignal } from "solid-js";
 import { Blog } from "./Blog";
+import { Search } from "./Search";
 import { contactUrl, profileLinks, siteDomain, siteOrigin } from "./config";
 import { blogPath } from "./routes";
 import { currentPage, displayName, pages } from "./pages";
@@ -50,6 +52,7 @@ function Profiles(props: { label: string }) {
 export default function App() {
   const { locale, text, alternate, paths, blog, notFound } = currentPage();
   const blogUrl = blogPath(locale);
+  const [searchQuery, setSearchQuery] = createSignal("");
 
   return (
     <div class={styles.page}>
@@ -65,14 +68,16 @@ export default function App() {
           <Talks />
         </nav>
         <div class={styles.settings}>
-          <a href={paths[alternate]} lang={alternate} hreflang={alternate}>
+          <a href={paths[alternate] + searchQuery()} lang={alternate} hreflang={alternate}>
             <ElmMdiIcon path={mdiWeb} size="1.3em" /> {pages[alternate].language}
           </a>
           <ElmToggleTheme class={styles.theme} size="2.5rem" aria-label={text.theme} />
         </div>
       </header>
 
-      {blog ? (
+      {blog?.kind === "search" ? (
+        <Search page={blog} locale={locale} query={searchQuery()} onQuery={setSearchQuery} />
+      ) : blog ? (
         <Blog page={blog} locale={locale} />
       ) : notFound ? (
         <main class={styles.notFound}>

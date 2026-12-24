@@ -3,7 +3,7 @@ import { basename, dirname, join } from "node:path";
 import { load } from "js-yaml";
 import { marked } from "marked";
 import { z } from "zod";
-import { blogPath, locales, type Locale } from "../src/routes.ts";
+import { blogPath, locales, searchPath, type Locale } from "../src/routes.ts";
 
 const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const label = z.string().trim().min(1);
@@ -40,11 +40,16 @@ const metadata = z
     "Update predates publication",
   );
 
-export type BlogTag = { name: string; icon?: string };
-type Summary = z.infer<typeof metadata> & { slug: string; tags: BlogTag[]; featured: boolean };
+export type BlogTag = { id: string; name: string; icon?: string };
+export type Summary = z.infer<typeof metadata> & {
+  slug: string;
+  tags: BlogTag[];
+  featured: boolean;
+};
 type Block = string | { src: string; alt: string; title?: string };
 export type BlogPage =
   | { kind: "index"; posts: Summary[] }
+  | { kind: "search"; posts: Summary[]; tags: BlogTag[] }
   | { kind: "article"; post: Summary; blocks: Block[]; definitions: string };
 
 function parseYaml<T>(
@@ -63,6 +68,7 @@ function parseBody(source: string, resolveImage: (path: string) => string) {
   const blocks: Block[] = [];
   const tokens = marked.lexer(source, { gfm: true });
   const links = new Set<string>();
+  const text: string[] = [];
   let markdown = "";
   function flush() {
     if (markdown.trim()) blocks.push(markdown.replace(/^\n+/, "").trimEnd());
@@ -73,6 +79,7 @@ function parseBody(source: string, resolveImage: (path: string) => string) {
     const image = token.type === "paragraph" && token.tokens?.length === 1 && token.tokens[0];
     if (image && image.type === "image") {
       flush();
+      text.push(image.text, image.title ?? "");
       blocks.push({
         src: resolveImage(image.href),
         alt: image.text,
@@ -80,10 +87,34 @@ function parseBody(source: string, resolveImage: (path: string) => string) {
       });
       continue;
     }
-    marked.walkTokens([token], (child) => {
-      if (child.type === "link") links.add(child.href);
-      if (child.type === "image") throw new Error(`Put image ${child.href} in its own paragraph`);
-    });
+    // Keep adjacent inline text together, but never join words across table cells.
+    const groups =
+      token.type === "table"
+        ? [...token.header, ...token.rows.flat()].map((cell) => cell.tokens)
+        : [[token]];
+    for (const group of groups) {
+      let content = "";
+      marked.walkTokens(group, (child) => {
+        switch (child.type) {
+          case "link":
+            links.add(child.href);
+            break;
+          case "image":
+            throw new Error(`Put image ${child.href} in its own paragraph`);
+          case "list_item":
+          case "br":
+          case "space":
+            content += " ";
+            break;
+          case "code":
+          case "codespan":
+          case "escape":
+          case "text":
+            if (child.type !== "text" || !child.tokens?.length) content += child.text;
+        }
+      });
+      text.push(content);
+    }
     markdown += token.raw;
   }
   flush();
@@ -93,7 +124,7 @@ function parseBody(source: string, resolveImage: (path: string) => string) {
     .filter((t) => t.type === "def" && links.has(t.href))
     .map((t) => t.raw.trimEnd())
     .join("\n");
-  return { blocks, definitions };
+  return { blocks, definitions, searchText: text.join(" ").replace(/\s+/g, " ").trim() };
 }
 
 function imageFile(file: string, path: string) {
@@ -112,6 +143,7 @@ function readTags(root: string) {
     Object.entries(tags).map(([key, { name, icon }]) => [
       key,
       {
+        id: key,
         name,
         icon: icon ? { url: `/content/${icon.slice(2)}`, file: imageFile(file, icon) } : undefined,
       },
@@ -148,6 +180,7 @@ export function readBlog(root = "content") {
   const pages: Record<string, BlogPage> = {};
   const assets = new Map<string, string>();
   const posts: Record<Locale, Summary[]> = { en: [], ja: [] };
+  const search: Record<Locale, Record<string, string>> = { en: {}, ja: {} };
   const directory = join(root, "blog");
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
@@ -164,11 +197,12 @@ export function readBlog(root = "content") {
       return tag;
     });
     for (const locale of locales) {
-      const { front, ...body } = readTranslation(folder, locale, assets);
+      const { front, searchText, ...body } = readTranslation(folder, locale, assets);
+      search[locale][slug] = searchText;
       const post: Summary = {
         ...front,
         slug,
-        tags: tags.map(({ name, icon }) => ({ name: name[locale], icon: icon?.url })),
+        tags: tags.map(({ id, name, icon }) => ({ id, name: name[locale], icon: icon?.url })),
         featured: article.featured,
       };
       posts[locale].push(post);
@@ -182,6 +216,14 @@ export function readBlog(root = "content") {
         b.publishedAt.localeCompare(a.publishedAt, "en") || a.slug.localeCompare(b.slug, "en"),
     );
     pages[blogPath(locale)] = { kind: "index", posts: posts[locale] };
+    const tags = new Map(
+      posts[locale].flatMap((post) => post.tags.map((tag) => [tag.id, tag] as const)),
+    );
+    pages[searchPath(locale)] = {
+      kind: "search",
+      posts: posts[locale],
+      tags: [...tags.values()].sort((a, b) => a.name.localeCompare(b.name, locale)),
+    };
   }
-  return { pages, assets };
+  return { pages, assets, search };
 }
