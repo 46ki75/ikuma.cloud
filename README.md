@@ -63,12 +63,18 @@ Commit optimized images with the post. Put shared files in `image/common/` and l
 
 Drafts can be incomplete and are omitted from the site. Set `draft: false` to preview a post in `pnpm dev` and include it in the next build. Both translations must then pass validation. ElmMarkdown renders the body and highlights code at build time.
 
+## Markdown for agents
+
+Every published directory has an `index.md` alongside `index.html`, including `/index.md`, `/ja/blog/index.md`, and `/blog/article/<slug>/index.md`. The path selects the format, not the `Accept` header. HTML links to its Markdown alternate and to `/llms.txt`, a bilingual directory of all published Markdown pages.
+
+The build generates both formats from the same profile copy and validated articles. Markdown pages include the canonical HTML URL in YAML frontmatter. Article images use absolute public URLs. Drafts and the 404 page have no Markdown output.
+
 ## Static deployment
 
 Run `pnpm build` and inspect the result with `pnpm preview`. After installing dependencies, the build needs no network access or credentials.
 
-`src/config.ts` defines the site domain and default origin. Set `VITE_SITE_URL` at build time to override the origin for canonical, alternate-language, and Open Graph URLs as well as privacy links. Branding and email stay unchanged.
+`src/config.ts` defines the site domain and default origin. Set `VITE_SITE_URL` at build time to override the origin for canonical, alternate-language, Open Graph, Markdown, and privacy URLs. Branding and email stay unchanged.
 
-Publish `dist/` at the root of a static host. Serve directory indexes and return `404.html` with HTTP 404 for missing paths. Do not use an SPA fallback.
+Publish `dist/` at the root of a static host. Serve directory indexes, `.md` as `text/markdown; charset=utf-8`, and `/llms.txt` as `text/plain; charset=utf-8`. Return `404.html` with HTTP 404 for missing paths. Do not use an SPA fallback.
 
 The static build includes only the posts in this repository. The privacy policy still links to `/privacy` and `/ja/privacy` on the configured origin. Keep the old site serving unmigrated routes until they are moved.

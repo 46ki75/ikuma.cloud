@@ -42,10 +42,10 @@ const metadata = z
 
 export type BlogTag = { name: string; icon?: string };
 type Summary = z.infer<typeof metadata> & { slug: string; tags: BlogTag[]; featured: boolean };
-type Block = string | { src: string; alt: string };
+type Block = string | { src: string; alt: string; title?: string };
 export type BlogPage =
   | { kind: "index"; posts: Summary[] }
-  | { kind: "article"; post: Summary; blocks: Block[] };
+  | { kind: "article"; post: Summary; blocks: Block[]; definitions: string };
 
 function parseYaml<T>(
   path: string,
@@ -59,17 +59,13 @@ function parseYaml<T>(
 
 // ElmMarkdown maps images to <figure>. Keep standalone images outside its <p>
 // elements so the browser doesn't rearrange server HTML before hydration.
-function parseBody(source: string, resolveImage: (path: string) => string): Block[] {
+function parseBody(source: string, resolveImage: (path: string) => string) {
   const blocks: Block[] = [];
   const tokens = marked.lexer(source, { gfm: true });
-  // Reference definitions can be on the other side of an image from their links.
-  const definitions = tokens
-    .filter((t) => t.type === "def")
-    .map((t) => t.raw)
-    .join("\n");
+  const links = new Set<string>();
   let markdown = "";
   function flush() {
-    if (markdown.trim()) blocks.push(`${markdown.trimEnd()}\n\n${definitions}`.trimEnd());
+    if (markdown.trim()) blocks.push(markdown.replace(/^\n+/, "").trimEnd());
     markdown = "";
   }
   for (const token of tokens) {
@@ -77,16 +73,27 @@ function parseBody(source: string, resolveImage: (path: string) => string): Bloc
     const image = token.type === "paragraph" && token.tokens?.length === 1 && token.tokens[0];
     if (image && image.type === "image") {
       flush();
-      blocks.push({ src: resolveImage(image.href), alt: image.text });
+      blocks.push({
+        src: resolveImage(image.href),
+        alt: image.text,
+        ...(image.title && { title: image.title }),
+      });
       continue;
     }
     marked.walkTokens([token], (child) => {
+      if (child.type === "link") links.add(child.href);
       if (child.type === "image") throw new Error(`Put image ${child.href} in its own paragraph`);
     });
     markdown += token.raw;
   }
   flush();
-  return blocks;
+  // ElmMarkdown needs the references in each fragment, but the full document needs them once.
+  // Image references have already been resolved to public assets.
+  const definitions = tokens
+    .filter((t) => t.type === "def" && links.has(t.href))
+    .map((t) => t.raw.trimEnd())
+    .join("\n");
+  return { blocks, definitions };
 }
 
 function imageFile(file: string, path: string) {
@@ -132,7 +139,7 @@ function readTranslation(folder: string, locale: Locale, assets: Map<string, str
   }
 
   const cover = front.cover && resolveImage(front.cover);
-  return { front: { ...front, cover }, blocks: parseBody(match[2], resolveImage) };
+  return { front: { ...front, cover }, ...parseBody(match[2], resolveImage) };
 }
 
 export function readBlog(root = "content") {
@@ -157,7 +164,7 @@ export function readBlog(root = "content") {
       return tag;
     });
     for (const locale of locales) {
-      const { front, blocks } = readTranslation(folder, locale, assets);
+      const { front, ...body } = readTranslation(folder, locale, assets);
       const post: Summary = {
         ...front,
         slug,
@@ -165,7 +172,7 @@ export function readBlog(root = "content") {
         featured: article.featured,
       };
       posts[locale].push(post);
-      pages[blogPath(locale, slug)] = { kind: "article", post, blocks };
+      pages[blogPath(locale, slug)] = { kind: "article", post, ...body };
     }
   }
   if (unused.size) console.warn(`Unused blog tags: ${[...unused].join(", ")}`);

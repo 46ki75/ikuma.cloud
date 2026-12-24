@@ -1,5 +1,6 @@
 import { getHydrationWriter, getRequestEvent, takeHydrationValue } from "@solidjs/web";
 import blogPages, { type BlogPage } from "virtual:blog";
+import { siteOrigin } from "./config";
 import { blogPath, localeRoots } from "./routes";
 
 export const displayName = "Ikuma Yamashita";
@@ -41,12 +42,14 @@ export const pages = {
   },
 } as const;
 
-function blogPage(path: string) {
+export function currentPage() {
+  const url = getRequestEvent()?.request.url ?? window.location.href;
+  const path = new URL(url).pathname.replace(/\/index\.html$/, "/").replace(/\/?$/, "/");
   if (import.meta.env.SSR) {
     const page = blogPages[path];
     if (page) {
       // Article bodies are already rendered inside NoHydration.
-      const data = page.kind === "article" ? { ...page, blocks: [] } : page;
+      const data = page.kind === "article" ? { ...page, blocks: [], definitions: "" } : page;
       getHydrationWriter()?.write("blog:page", data);
     }
   } else if (!blogPages[path]) {
@@ -54,17 +57,32 @@ function blogPage(path: string) {
     const data = takeHydrationValue<BlogPage>("blog:page");
     if (data?.status === "resolved") blogPages[path] = data.value;
   }
-  return blogPages[path];
+  return pageAt(path);
 }
 
-export function currentPage() {
-  const url = getRequestEvent()?.request.url ?? window.location.href;
-  const path = new URL(url).pathname.replace(/\/index\.html$/, "/").replace(/\/?$/, "/");
-  const blog = blogPage(path);
+export function pageAt(path: string) {
+  const blog = blogPages[path];
   const notFound = !blog && path !== localeRoots.en && path !== localeRoots.ja;
   const locale = !notFound && path.startsWith(localeRoots.ja) ? "ja" : "en";
   const alternate = locale === "en" ? "ja" : "en";
-  const slug = blog?.kind === "article" ? blog.post.slug : undefined;
-  const paths = blog ? { en: blogPath("en", slug), ja: blogPath("ja", slug) } : localeRoots;
-  return { locale, text: pages[locale], alternate, paths, blog, notFound } as const;
+  const post = blog?.kind === "article" ? blog.post : undefined;
+  const paths = blog
+    ? { en: blogPath("en", post?.slug), ja: blogPath("ja", post?.slug) }
+    : localeRoots;
+  const text = pages[locale];
+  const name = post?.title ?? (blog ? text.blog : displayName);
+  const description = post?.description ?? (blog ? text.blogDescription : text.bio);
+  const canonical = siteOrigin + paths[locale];
+  return {
+    locale,
+    text,
+    alternate,
+    paths,
+    blog,
+    post,
+    notFound,
+    name,
+    description,
+    canonical,
+  } as const;
 }

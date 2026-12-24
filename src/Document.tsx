@@ -3,7 +3,8 @@ import dmSans from "@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal
 import { HydrationScript } from "@solidjs/web";
 import type { ParentProps } from "solid-js";
 import { siteDomain, siteOrigin } from "./config";
-import { currentPage, displayName } from "./pages";
+import { currentPage } from "./pages";
+import { llmsPath, markdownPath } from "./routes";
 
 // ElmToggleTheme restores its preference after hydration. Match it before first paint, too.
 const initialTheme = `try {
@@ -12,12 +13,8 @@ const initialTheme = `try {
 } catch {}`;
 
 export default function Document(props: ParentProps) {
-  const { locale, text, paths, blog, notFound } = currentPage();
-  const post = blog?.kind === "article" ? blog.post : undefined;
-  const name = post?.title ?? (blog ? text.blog : displayName);
+  const { locale, paths, blog, post, notFound, name, description, canonical } = currentPage();
   const title = notFound ? "Page not found" : `${name} · ${siteDomain}`;
-  const description = post?.description ?? (blog ? text.blogDescription : text.bio);
-  const canonical = siteOrigin + paths[locale];
   return (
     <html lang={locale}>
       <head>
@@ -36,6 +33,8 @@ export default function Document(props: ParentProps) {
           <>
             <meta name="description" content={description} />
             <link rel="canonical" href={canonical} />
+            <link rel="alternate" type="text/markdown" href={markdownPath(paths[locale])} />
+            <link rel="describedby" href={llmsPath} />
             <link rel="alternate" hreflang="en" href={siteOrigin + paths.en} />
             <link rel="alternate" hreflang="ja" href={siteOrigin + paths.ja} />
             <link rel="alternate" hreflang="x-default" href={siteOrigin + paths.en} />

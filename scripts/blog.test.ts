@@ -50,11 +50,28 @@ test("translations share one asset, keep reference links and localize tags", (t)
   const page = pages["/ja/blog/article/example/"];
   assert.equal(page.kind, "article");
   assert.deepEqual(page.post.tags, [{ name: "アート", icon: undefined }]);
-  assert.match(String(page.blocks[0]), /\[docs\]: https:\/\/example.org/);
+  assert.equal(page.definitions, "[docs]: https://example.org/");
   assert.deepEqual(page.blocks[1], {
     src: "/content/blog/example/image/common/diagram.svg",
     alt: "図",
   });
+});
+
+test("article blocks share one set of link definitions without leaking image references", (t) => {
+  const { write, read } = fixture(t);
+  write(
+    "ja.md",
+    source.replace("(./image/common/diagram.svg)", "[figure]") +
+      '[figure]: ./image/common/diagram.svg "Diagram"\n\nMore [docs][docs].\n\n```md\n![example](./image/invalid.svg)\n```\n',
+  );
+  const page = read().pages["/ja/blog/article/example/"];
+  assert.equal(page.kind, "article");
+  assert.equal(page.definitions, "[docs]: https://example.org/");
+  assert.deepEqual(page.blocks, [
+    "Read [the docs][docs].",
+    { src: "/content/blog/example/image/common/diagram.svg", alt: "A diagram", title: "Diagram" },
+    "More [docs][docs].\n\n```md\n![example](./image/invalid.svg)\n```",
+  ]);
 });
 
 test("invalid dates, missing metadata and invalid image references fail the build", (t) => {

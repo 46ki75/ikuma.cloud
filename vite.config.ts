@@ -3,7 +3,7 @@ import solid from "@solidjs/vite-plugin";
 import { prerender } from "prerender-crawler/vite";
 import { defineConfig, normalizePath, type Plugin } from "vite";
 import { readBlog } from "./scripts/blog.ts";
-import { localeRoots } from "./src/routes.ts";
+import { llmsPath, localeRoots, markdownFile, markdownPath } from "./src/routes.ts";
 
 function blogContent(build?: ReturnType<typeof readBlog>): Plugin {
   return {
@@ -47,14 +47,26 @@ const staticSite: Plugin = {
       },
     };
   },
+  configureServer(server) {
+    // Solid's dev server otherwise skips HTML routes when a client accepts only Markdown.
+    server.middlewares.use((request, _response, next) => {
+      const path = request.url?.split("?")[0];
+      if (path?.endsWith("/") || path?.endsWith("/index.html"))
+        request.headers.accept = "text/html";
+      next();
+    });
+  },
   async configurePreviewServer(server) {
     const notFound = await readFile("dist/404.html");
     const directories = new Set<string>();
     for await (const file of glob("**/index.html", { cwd: "dist" })) {
       directories.add(`/${normalizePath(file).slice(0, -"index.html".length)}`);
     }
-    server.middlewares.use((request, _response, next) => {
+    server.middlewares.use((request, response, next) => {
       const path = request.url?.split("?")[0] ?? "/";
+      if (path.endsWith(`/${markdownFile}`))
+        response.setHeader("Content-Type", "text/markdown; charset=utf-8");
+      if (path === llmsPath) response.setHeader("Content-Type", "text/plain; charset=utf-8");
       const directory = path.endsWith("/") ? path : `${path}/`;
       if (directories.has(directory)) request.url = `${directory}index.html`;
       next();
@@ -71,6 +83,7 @@ const staticSite: Plugin = {
 
 export default defineConfig(({ command, isPreview }) => {
   const blog = command === "build" ? readBlog() : undefined;
+  const directories = [...Object.values(localeRoots), ...Object.keys(blog?.pages ?? {})];
   return {
     appType: "custom",
     // Elmethis ships JSX, but A2UI's nested CommonJS dependency needs prebundling in dev.
@@ -78,7 +91,7 @@ export default defineConfig(({ command, isPreview }) => {
     plugins: [
       !isPreview &&
         solid({
-          start: { renderMode: "async" },
+          start: { renderMode: "async", middleware: "./src/markdown.ts" },
           ssr: true,
           // Solid skips dependencies when inlining dev CSS unless explicitly included.
           css: { devInline: { include: /node_modules\/@elmethis\/solid\// } },
@@ -88,8 +101,9 @@ export default defineConfig(({ command, isPreview }) => {
       prerender({
         mode: "static",
         pages: [
-          ...Object.values(localeRoots),
-          ...Object.keys(blog?.pages ?? {}),
+          ...directories,
+          ...directories.map(markdownPath),
+          llmsPath,
           { path: "/404", filename: "404.html" },
         ],
         crawlLinks: false,

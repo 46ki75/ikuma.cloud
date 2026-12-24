@@ -64,13 +64,13 @@ export function Blog(props: { page: BlogPage; locale: Locale }) {
       </main>
     );
   }
-  const { post, blocks } = page;
+  const { post, blocks, definitions } = page;
   // Keep the Markdown parser and Shiki's language bundles out of client JavaScript.
   function renderBlocks() {
     if (!import.meta.env.SSR) return;
     return blocks.map((block) =>
       typeof block === "string" ? (
-        <ElmMarkdown markdown={block} class={styles.markdown} />
+        <ElmMarkdown markdown={`${block}\n\n${definitions}`} class={styles.markdown} />
       ) : (
         <a href={block.src}>
           <ElmBlockImage src={block.src} alt={block.alt} enableModal={false} />

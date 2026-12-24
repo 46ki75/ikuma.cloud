@@ -10,7 +10,7 @@ import {
   mdiWeb,
 } from "@mdi/js";
 import { Blog } from "./Blog";
-import { siteDomain, siteOrigin } from "./config";
+import { contactUrl, profileLinks, siteDomain, siteOrigin } from "./config";
 import { blogPath } from "./routes";
 import { currentPage, displayName, pages } from "./pages";
 import signature from "./assets/signature.webp";
@@ -22,7 +22,7 @@ function Arrow() {
 
 function Talks() {
   return (
-    <a class={styles.talks} href="https://speakerdeck.com/ikuma">
+    <a class={styles.talks} href={profileLinks["Speaker Deck"]}>
       Speaker Deck <Arrow />
     </a>
   );
@@ -31,16 +31,16 @@ function Talks() {
 function Profiles(props: { label: string }) {
   return (
     <nav class={styles.profiles} aria-label={props.label}>
-      <a href="https://github.com/46ki75">
+      <a href={profileLinks.GitHub}>
         <ElmMdiIcon path={mdiGithub} size="1.5em" /> GitHub
       </a>
-      <a href="https://x.com/ikuma_cloud">
+      <a href={profileLinks.X}>
         <span class={styles.x} aria-hidden="true" /> X
       </a>
-      <a href="https://www.pixiv.net/en/users/120506329">
+      <a href={profileLinks.pixiv}>
         <span class={styles.pixiv} aria-hidden="true" /> pixiv
       </a>
-      <a href="https://www.linkedin.com/in/ikuma-yamashita-b3080a344/">
+      <a href={profileLinks.LinkedIn}>
         <ElmMdiIcon path={mdiLinkedin} size="1.55em" /> LinkedIn
       </a>
     </nav>
@@ -95,7 +95,7 @@ export default function App() {
               <a class={styles.primary} href={blogUrl}>
                 {text.readBlog} <ElmMdiIcon path={mdiArrowRight} size="1.15em" />
               </a>
-              <a href={`mailto:me@${siteDomain}`}>
+              <a href={contactUrl}>
                 <ElmMdiIcon path={mdiEmailOutline} size="1.25em" /> {text.contact}
               </a>
             </div>
