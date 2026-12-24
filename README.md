@@ -8,14 +8,14 @@ With [mise](https://mise.jdx.dev/) installed, run:
 
 ```sh
 mise trust mise.toml
-mise install node pnpm
+mise install node pnpm github:jdx/arbitre zizmor
 mise run setup
 mise run dev
 ```
 
 Alternatively, use the Node.js 26 release pinned in `mise.toml` and the pnpm version in `package.json`. Run `pnpm install --frozen-lockfile`, `pnpm exec playwright install --only-shell chromium`, and `pnpm dev`.
 
-`mise run check` runs `pnpm check` (formatting, lint, and types) followed by `pnpm test` (Vitest with coverage, then Playwright).
+`mise run check` runs `mise run lint:actions` (offline workflow checks with Arbitre and zizmor), `pnpm check` (formatting, lint, and types), then `pnpm test` (Vitest with coverage, then Playwright).
 
 ## Tests and reports
 
@@ -30,6 +30,14 @@ Alternatively, use the Node.js 26 release pinned in `mise.toml` and the pnpm ver
 | Playwright | `reports/playwright/html/index.html` | `reports/playwright/junit.xml` |
 
 Open the HTML files directly in a browser. Reports stay outside `dist/` and are ignored by Git.
+
+## Continuous integration
+
+GitHub Actions runs `mise run check` on pull requests and pushes to `main`. On Ubuntu, `mise run setup -- --with-deps` also installs Chromium’s system libraries. Playwright starts Vite locally on the runner, so tests need no deployment or credentials.
+
+The `test-reports` artifact retains available reports for one day, including results from failed tests. A separate job uses GitHub OIDC to upload Vitest’s LCOV coverage and both suites’ JUnit results to Codecov. No `CODECOV_TOKEN` secret is required. Fork and Dependabot pull requests keep the artifact but skip the Codecov job.
+
+After changing action versions, regenerate `.github/workflows/actions.lock` with `gh actions-lock` and verify it with `gh actions-lock --verify` using the [GitHub CLI extension](https://github.com/github/gh-actions-lock).
 
 ## Managing tags
 

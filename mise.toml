@@ -2,6 +2,8 @@ min_version = "2026.9.9"
 
 [tools]
 node = "26.15.1"
+"github:jdx/arbitre" = "3.1.0"
+zizmor = "1.33.1"
 
 [settings]
 idiomatic_version_file_enable_tools = ["pnpm"]
@@ -20,5 +22,12 @@ run = "pnpm dev"
 [tasks.build]
 run = "pnpm build"
 
+[tasks."lint:actions"]
+run = [
+  "arbitre --profile correctness --no-online --shellcheck= --pyflakes=",
+  "zizmor --offline --strict-collection .github/workflows",
+]
+
 [tasks.check]
+depends = ["lint:actions"]
 run = ["pnpm check", "pnpm test"]
