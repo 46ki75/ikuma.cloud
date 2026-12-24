@@ -1,10 +1,33 @@
-import { ElmBlockImage, ElmHeading, ElmMarkdown, ElmMdiIcon, ElmParagraph } from "@elmethis/solid";
+import {
+  ElmBlockImage,
+  ElmHeading,
+  ElmInlineIcon,
+  ElmMarkdown,
+  ElmMdiIcon,
+  ElmParagraph,
+} from "@elmethis/solid";
 import { mdiArrowLeft, mdiArrowRight } from "@mdi/js";
 import { For, NoHydration } from "solid-js";
-import type { BlogPage } from "virtual:blog";
+import type { BlogPage, BlogTag } from "virtual:blog";
 import { pages } from "./pages";
 import { blogPath, type Locale } from "./routes";
 import styles from "./Blog.module.css";
+
+function PostTags(props: { tags: BlogTag[] }) {
+  if (!props.tags.length) return null;
+  return (
+    <span class={styles.tags}>
+      <For each={props.tags}>
+        {(tag) => (
+          <span class={styles.tag}>
+            {tag.icon && <ElmInlineIcon src={tag.icon} alt="" />}
+            {tag.name}
+          </span>
+        )}
+      </For>
+    </span>
+  );
+}
 
 export function Blog(props: { page: BlogPage; locale: Locale }) {
   const { page, locale } = props;
@@ -27,9 +50,7 @@ export function Blog(props: { page: BlogPage; locale: Locale }) {
                     <div class={styles.meta}>
                       <time datetime={post.publishedAt}>{post.publishedAt}</time>
                       {post.featured && <strong>{text.featured}</strong>}
-                      {post.tags.length > 0 && (
-                        <span class={styles.tags}>{post.tags.join(" · ")}</span>
-                      )}
+                      <PostTags tags={post.tags} />
                     </div>
                     <ElmHeading level={2}>{post.title}</ElmHeading>
                     <ElmParagraph>{post.description}</ElmParagraph>
@@ -73,7 +94,7 @@ export function Blog(props: { page: BlogPage; locale: Locale }) {
               {text.updated} <time datetime={post.updatedAt}>{post.updatedAt}</time>
             </span>
           )}
-          {post.tags.length > 0 && <span class={styles.tags}>{post.tags.join(" · ")}</span>}
+          <PostTags tags={post.tags} />
         </div>
         <div class={styles.body}>
           <NoHydration>{renderBlocks()}</NoHydration>

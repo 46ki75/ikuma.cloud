@@ -1,8 +1,12 @@
 it:
   name: { en: IT, ja: IT }
+  icon: ./icons/it.svg
 ai:
   name: { en: AI, ja: AI }
+  icon: ./icons/ai.svg
 llm:
   name: { en: LLM, ja: LLM }
+  icon: ./icons/llm.svg
 illustration:
   name: { en: Illustration, ja: イラスト }
+  icon: ./icons/illustration.svg

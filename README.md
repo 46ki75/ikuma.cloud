@@ -19,11 +19,23 @@ Alternatively, use Node.js 24 and the pnpm version in `package.json`. Run `pnpm 
 - `pnpm test` tests content validation, builds the site, checks the static output in Chromium, and checks for style shifts on the Vite dev server.
 - `mise run check` runs both.
 
+## Managing tags
+
+Define each tag once in `content/tags.yaml` using a stable ID and both translations. For a custom icon, commit an SVG to `content/icons/` and reference it relative to `tags.yaml`:
+
+```yaml
+illustration:
+  name: { en: Illustration, ja: イラスト }
+  icon: ./icons/illustration.svg
+```
+
+Both languages share the icon. Omit `icon` for a text-only tag. SVGs keep their own colors; the included icons use `CanvasText` and `color-scheme: light dark` to match the page theme. Only icons used by published posts are copied to `dist/`.
+
 ## Writing a post
 
 Create `content/blog/<slug>/` using a stable, lowercase kebab-case slug. It becomes part of both URLs: `/blog/article/<slug>/` and `/ja/blog/article/<slug>/`. Each blog index lists posts by local publication date, newest first.
 
-Keep shared settings in `article.yaml`. Tag IDs refer to `content/tags.yaml`, where each tag has English and Japanese names.
+Keep shared settings in `article.yaml`. Reference tags by ID:
 
 ```yaml
 tags: [it, ai]

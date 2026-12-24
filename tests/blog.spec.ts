@@ -25,10 +25,27 @@ test.describe("prerendered blog", () => {
     await expect(page).toHaveURL(ja);
     await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute("href", origin + ja);
     await expect(page.locator("h1")).toHaveText("本番運用のRAGを6つのステージで考える");
-    await expect(page.locator("article img")).toHaveCount(9);
-    await expect(page.locator("article img").first()).toHaveAttribute("src", /\/image\/ja\//);
+    const diagrams = page.locator("article figure img");
+    await expect(diagrams).toHaveCount(9);
+    await expect(diagrams.first()).toHaveAttribute("src", /\/image\/ja\//);
     await page.getByRole("link", { name: "English" }).click();
-    await expect(page.locator("article img").first()).toHaveAttribute("src", /\/image\/en\//);
+    await expect(diagrams.first()).toHaveAttribute("src", /\/image\/en\//);
+  });
+
+  test("tag icons accompany localized names on the index and article", async ({ page }) => {
+    await page.goto("/blog/");
+    const card = page.locator('main a[href="/blog/article/leather-shoes-painting/"]');
+    const icon = card.locator('img[src^="/content/icons/"]');
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveAttribute("alt", "");
+    await expect(card.getByText("Illustration", { exact: true })).toBeVisible();
+    const src = await icon.getAttribute("src");
+    await card.click();
+    const articleIcon = page.locator('article img[src^="/content/icons/"]');
+    await expect(articleIcon).toHaveAttribute("src", src!);
+    await page.getByRole("link", { name: "日本語" }).click();
+    await expect(articleIcon).toHaveAttribute("src", src!);
+    await expect(page.getByText("イラスト", { exact: true })).toBeVisible();
   });
 
   test("shared illustrations use the same URL with localized alt text", async ({ page }) => {
@@ -37,7 +54,7 @@ test.describe("prerendered blog", () => {
       ["llm-tool-call", 2],
     ] as const) {
       await page.goto(`/blog/article/${slug}`);
-      const images = page.locator("article img");
+      const images = page.locator("article figure img");
       await expect(images).toHaveCount(count);
       const original = await images.evaluateAll((nodes) => nodes.map((n) => n.getAttribute("src")));
       expect(original.every((src) => src?.includes("/image/common/"))).toBe(true);

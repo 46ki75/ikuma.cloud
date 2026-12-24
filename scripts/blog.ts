@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { load } from "js-yaml";
 import { marked } from "marked";
 import { z } from "zod";
@@ -7,7 +7,18 @@ import { blogPath, locales, type Locale } from "../src/routes.ts";
 
 const id = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const label = z.string().trim().min(1);
-const tagRegistry = z.record(id, z.object({ name: z.object({ en: label, ja: label }) }));
+const tagRegistry = z.record(
+  id,
+  z
+    .object({
+      name: z.object({ en: label, ja: label }),
+      icon: z
+        .string()
+        .regex(/^\.\/icons\/[\w.-]+\.svg$/, "Expected ./icons/<filename>.svg")
+        .optional(),
+    })
+    .strict(),
+);
 const shared = z
   .object({
     tags: z.array(id).refine((ids) => new Set(ids).size === ids.length, "Duplicate tag"),
@@ -29,7 +40,8 @@ const metadata = z
     "Update predates publication",
   );
 
-type Summary = z.infer<typeof metadata> & { slug: string; tags: string[]; featured: boolean };
+export type BlogTag = { name: string; icon?: string };
+type Summary = z.infer<typeof metadata> & { slug: string; tags: BlogTag[]; featured: boolean };
 type Block = string | { src: string; alt: string };
 export type BlogPage =
   | { kind: "index"; posts: Summary[] }
@@ -77,6 +89,29 @@ function parseBody(source: string, resolveImage: (path: string) => string): Bloc
   return blocks;
 }
 
+function imageFile(file: string, path: string) {
+  const local = join(dirname(file), path);
+  const stat = statSync(local, { throwIfNoEntry: false });
+  if (!stat?.isFile() || stat.size > 1_000_000) {
+    throw new Error(`${file}: missing image or over 1 MB: ${path}`);
+  }
+  return local;
+}
+
+function readTags(root: string) {
+  const file = join(root, "tags.yaml");
+  const tags = parseYaml(file, tagRegistry);
+  return new Map(
+    Object.entries(tags).map(([key, { name, icon }]) => [
+      key,
+      {
+        name,
+        icon: icon ? { url: `/content/${icon.slice(2)}`, file: imageFile(file, icon) } : undefined,
+      },
+    ]),
+  );
+}
+
 function readTranslation(folder: string, locale: Locale, assets: Map<string, string>) {
   const file = join(folder, `${locale}.md`);
   const source = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
@@ -91,13 +126,8 @@ function readTranslation(folder: string, locale: Locale, assets: Map<string, str
     if (!parts || (parts[1] !== locale && parts[1] !== "common")) {
       throw new Error(`${file}: expected ./image/common/ or ./image/${locale}/, got ${path}`);
     }
-    const local = join(folder, path);
-    const stat = statSync(local, { throwIfNoEntry: false });
-    if (!stat?.isFile() || stat.size > 1_000_000) {
-      throw new Error(`${file}: missing image or over 1 MB: ${path}`);
-    }
     const url = `/content/blog/${basename(folder)}/${path.slice(2)}`;
-    assets.set(url, local);
+    assets.set(url, imageFile(file, path));
     return url;
   }
 
@@ -106,8 +136,8 @@ function readTranslation(folder: string, locale: Locale, assets: Map<string, str
 }
 
 export function readBlog(root = "content") {
-  const registry = parseYaml(join(root, "tags.yaml"), tagRegistry);
-  const unused = new Set(Object.keys(registry));
+  const registry = readTags(root);
+  const unused = new Set(registry.keys());
   const pages: Record<string, BlogPage> = {};
   const assets = new Map<string, string>();
   const posts: Record<Locale, Summary[]> = { en: [], ja: [] };
@@ -120,16 +150,18 @@ export function readBlog(root = "content") {
     const article = parseYaml(join(folder, "article.yaml"), shared);
     if (article.draft) continue;
     const tags = article.tags.map((key) => {
-      if (!Object.hasOwn(registry, key)) throw new Error(`${slug}: unknown tag ${key}`);
+      const tag = registry.get(key);
+      if (!tag) throw new Error(`${slug}: unknown tag ${key}`);
+      if (tag.icon) assets.set(tag.icon.url, tag.icon.file);
       unused.delete(key);
-      return registry[key].name;
+      return tag;
     });
     for (const locale of locales) {
       const { front, blocks } = readTranslation(folder, locale, assets);
       const post: Summary = {
         ...front,
         slug,
-        tags: tags.map((name) => name[locale]),
+        tags: tags.map(({ name, icon }) => ({ name: name[locale], icon: icon?.url })),
         featured: article.featured,
       };
       posts[locale].push(post);

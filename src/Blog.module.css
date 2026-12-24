@@ -62,7 +62,7 @@
 .entry > div:first-child {
   grid-column: 1 / 3;
 }
-.entry img {
+.entry > img {
   width: 100%;
   aspect-ratio: 1200 / 630;
   object-fit: cover;
@@ -101,8 +101,16 @@
   font: 0.84rem var(--elmethis-font-family-monospace);
 }
 .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.85rem;
   border-left: 2px solid var(--elmethis-color-primary);
   padding-left: 1rem;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
 }
 .back {
   margin-bottom: 2.5rem;

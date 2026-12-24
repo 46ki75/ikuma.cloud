@@ -27,7 +27,7 @@ function fixture(t: TestContext) {
   write("image/common/diagram.svg", "<svg/>");
   write("article.yaml", "tags: [art]");
   write("en.md", source);
-  return { write, read: () => readBlog(root) };
+  return { root, write, read: () => readBlog(root) };
 }
 
 test("publication requires both translations; drafts emit no routes or assets", (t) => {
@@ -49,7 +49,7 @@ test("translations share one asset, keep reference links and localize tags", (t)
   assert.equal(assets.size, 1);
   const page = pages["/ja/blog/article/example/"];
   assert.equal(page.kind, "article");
-  assert.deepEqual(page.post.tags, ["アート"]);
+  assert.deepEqual(page.post.tags, [{ name: "アート", icon: undefined }]);
   assert.match(String(page.blocks[0]), /\[docs\]: https:\/\/example.org/);
   assert.deepEqual(page.blocks[1], {
     src: "/content/blog/example/image/common/diagram.svg",
@@ -69,6 +69,47 @@ test("invalid dates, missing metadata and invalid image references fail the buil
   ] as const) {
     write("ja.md", source.replace(before, after));
     assert.throws(read, error);
+  }
+});
+
+test("a local tag SVG is shared across languages and published only when used", (t) => {
+  const { root, write, read } = fixture(t);
+  mkdirSync(join(root, "icons"));
+  const icon = join(root, "icons", "brush.svg");
+  writeFileSync(icon, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"/>');
+  writeFileSync(
+    join(root, "tags.yaml"),
+    "art: { name: { en: Art, ja: アート }, icon: ./icons/brush.svg }",
+  );
+  write("ja.md", source);
+  const { pages, assets } = read();
+  const url = "/content/icons/brush.svg";
+  assert.equal(assets.get(url), icon);
+  for (const [path, name] of [
+    ["/blog/", "Art"],
+    ["/ja/blog/", "アート"],
+  ]) {
+    const page = pages[path];
+    assert.equal(page.kind, "index");
+    assert.deepEqual(page.posts[0].tags, [{ name, icon: url }]);
+  }
+  write("article.yaml", "draft: true\ntags: [art]");
+  t.mock.method(console, "warn", () => {});
+  assert.equal(read().assets.size, 0);
+});
+
+test("tag icons must be existing SVG files under content/icons", (t) => {
+  const { root, write, read } = fixture(t);
+  write("ja.md", source);
+  for (const icon of [
+    "./icons/missing.svg",
+    "./icons/../other.svg",
+    "./icons/photo.png",
+    "https://example.org/art.svg",
+    "mdiPalette",
+  ]) {
+    writeFileSync(join(root, "tags.yaml"), `art: { name: { en: Art, ja: アート }, icon: ${icon} }`);
+    assert.throws(read, /tags\.yaml/, icon);
   }
 });
 
