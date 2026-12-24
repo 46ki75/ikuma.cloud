@@ -1,0 +1,381 @@
+@font-face {
+  font-family: "DM Sans";
+  src: url("@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+:root {
+  color: var(--elmethis-color-neutral-strong);
+  background: var(--elmethis-color-surface-base);
+}
+
+body {
+  position: relative;
+  margin: 0;
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline var(--elmethis-color-primary) 2px;
+  text-underline-offset: 0.3em;
+}
+
+:focus-visible {
+  outline: 2px solid
+    color-mix(in srgb, var(--elmethis-color-primary), var(--elmethis-color-neutral-strong));
+  outline-offset: 5px;
+}
+
+.page {
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: min(86%, 72rem);
+  min-height: 100svh;
+  margin-inline: auto;
+}
+
+.header,
+.footer,
+.menu,
+.settings,
+.profiles,
+.location,
+.actions {
+  display: flex;
+  align-items: center;
+}
+
+.header {
+  padding-block: 1.65rem;
+  border-bottom: 1px solid var(--elmethis-color-divider);
+  font-size: 0.95rem;
+  font-weight: 580;
+}
+
+.brand {
+  margin-right: auto;
+  gap: 0.55em;
+  font-size: 1.4rem;
+  font-weight: 780;
+  letter-spacing: -0.055em;
+}
+
+.menu {
+  gap: 2.15rem;
+}
+.menu svg,
+.footer svg {
+  color: var(--elmethis-color-neutral);
+}
+
+.settings {
+  gap: 1.2rem;
+  margin-left: 2rem;
+  font-size: 0.88rem;
+}
+
+.settings::before {
+  content: "";
+  height: 1.25rem;
+  margin-right: 0.6rem;
+  border-left: 1px solid var(--elmethis-color-divider);
+}
+
+.settings a {
+  gap: 0.55rem;
+}
+
+.settings .theme {
+  padding: 0.55rem;
+}
+
+@media (scripting: none) {
+  .settings .theme {
+    display: none;
+  }
+}
+
+.hero {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  grid-template-columns: 50%;
+  padding-block: clamp(3rem, 7vh, 7rem);
+  row-gap: 2.5rem;
+}
+
+.location {
+  gap: 0.55em;
+  font-family: var(--elmethis-font-family-monospace);
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.location svg,
+.name span:last-child {
+  color: var(--elmethis-color-primary);
+}
+
+.intro .name {
+  position: relative;
+  width: min-content;
+  margin-block: 1.5rem;
+  font-size: clamp(3.8rem, 7.65vw, 6.4rem);
+  font-weight: 720;
+  line-height: 0.99;
+  color: inherit;
+  letter-spacing: -0.066em;
+  margin-left: -0.045em;
+  transition: none;
+}
+
+.name::before,
+.name::after {
+  display: none;
+}
+
+.signature {
+  position: absolute;
+  top: -0.12em;
+  left: 57%;
+  width: 48%;
+  height: auto;
+  filter: drop-shadow(0 0 var(--elmethis-color-primary-strong));
+  pointer-events: none;
+}
+
+.intro .bio {
+  max-width: min(24em, 94%);
+  color: inherit;
+  font-size: clamp(1.05rem, 1.44vw, 1.19rem);
+  letter-spacing: -0.015em;
+  line-height: 1.65;
+  text-wrap: balance;
+}
+
+.actions {
+  gap: 0.9rem;
+  margin-top: 2.1rem;
+}
+
+.actions a {
+  justify-content: center;
+  gap: 0.65em;
+  min-height: 3.15rem;
+  padding: 0 1.45rem;
+  background: var(--elmethis-color-surface-raised);
+  border: 1px solid var(--elmethis-color-divider);
+  border-radius: 0.25rem;
+  font-weight: 640;
+  font-size: 0.98rem;
+  letter-spacing: -0.015em;
+}
+
+.actions .primary {
+  background: var(--elmethis-color-neutral-strong);
+  color: var(--elmethis-color-surface-raised);
+  border-color: transparent;
+}
+.actions a:hover {
+  border-color: var(--elmethis-color-primary);
+  box-shadow: 0 0 0 3px var(--elmethis-color-primary-hover);
+  text-decoration: none;
+}
+
+.mascot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: min(50vw, 74svh, 46rem);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  clip-path: circle(54% at 62.7% 62.7%);
+  background: var(--elmethis-color-neutral-weak);
+  color: var(--elmethis-color-surface-base);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+/* The shadow draws the second eye, spaced relative to the mascot's width. */
+.mascot::before {
+  content: "";
+  position: absolute;
+  top: 33.4%;
+  left: 27.8%;
+  width: 2.9%;
+  height: 8.4%;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 11.5cqw -0.45cqw currentColor;
+  rotate: -1.5deg;
+}
+
+.mascot::after {
+  content: "";
+  position: absolute;
+  top: 49.5%;
+  left: 44%;
+  width: 11%;
+  height: 5.5%;
+  box-sizing: border-box;
+  border: 2.2cqw solid;
+  border-top: none;
+  border-radius: 1cqw 1cqw 6cqw 6cqw;
+  rotate: -6deg;
+}
+
+.profiles {
+  gap: clamp(1.2rem, 2.3vw, 2.25rem);
+  font-weight: 560;
+  font-size: 0.93rem;
+}
+.profiles a {
+  gap: 0.48rem;
+  min-height: 2.5rem;
+}
+.x,
+.pixiv {
+  width: 1.14em;
+  height: 1.14em;
+  mask: url("./assets/x.svg") center / contain no-repeat;
+  background: currentColor;
+}
+.pixiv {
+  mask-image: url("./assets/pixiv.svg");
+  width: 1.28em;
+  height: 1.28em;
+}
+
+.notFound {
+  margin-block: auto;
+}
+.notFound a {
+  text-decoration: underline;
+}
+
+.footer {
+  border-top: 1px solid var(--elmethis-color-divider);
+  gap: 1.8rem;
+  font-size: 0.86rem;
+  padding-block: 2.25rem;
+}
+.footer span {
+  margin-right: auto;
+}
+.footer .talks {
+  display: none;
+}
+
+@media (max-width: 64rem) {
+  .page {
+    width: 90%;
+  }
+  .profiles {
+    gap: 1rem;
+  }
+  .actions a {
+    padding-inline: 1rem;
+  }
+}
+
+@media (max-width: 50rem) {
+  .page {
+    width: min(88%, 35rem);
+  }
+  .header {
+    padding-block: 1.15rem;
+  }
+  .brand {
+    font-size: 1.18rem;
+  }
+  .brand svg {
+    width: 1.7rem;
+    height: auto;
+  }
+  .menu,
+  .settings::before {
+    display: none;
+  }
+  .settings {
+    margin-left: 0;
+    gap: 0.85rem;
+  }
+  .hero {
+    grid-template-columns: 1fr;
+    row-gap: 1.6rem;
+    padding-block: 2.8rem 11rem;
+  }
+  .intro .name {
+    font-size: clamp(3.4rem, 15.1vw, 5rem);
+    margin-block: 1rem;
+  }
+  .intro .bio {
+    max-width: none;
+  }
+  .actions {
+    margin-top: 1.55rem;
+    gap: 0.7rem;
+  }
+  .actions a {
+    padding-inline: clamp(0.55rem, 5vw - 0.4rem, 1.1rem);
+    font-size: 0.9rem;
+    min-height: 2.95rem;
+    gap: 0.45em;
+  }
+  .mascot {
+    width: clamp(16.5rem, 72vw, 18rem);
+  }
+  .profiles {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+  }
+  .profiles a {
+    gap: 0.28rem;
+  }
+  .footer {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding-block: 1.5rem;
+    font-size: 0.8rem;
+  }
+  .footer span {
+    width: 100%;
+    order: 1;
+  }
+  .footer svg {
+    display: none;
+  }
+  .footer .talks {
+    display: inline-flex;
+  }
+  .footer a {
+    min-height: 2rem;
+  }
+}
+
+@media (max-width: 23rem) {
+  .footer {
+    font-size: 0.75rem;
+    gap: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page * {
+    transition: none;
+  }
+}

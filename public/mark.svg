@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 40">
+  <style>
+    svg { color-scheme: light dark; color: CanvasText }
+  </style>
+  <g id="mark">
+    <path fill="currentColor" d="M0 0h16v8H8v24h8v8H0zM48 0H32v8h8v24h-8v8h16z"/>
+    <rect x="18" y="14" width="12" height="12" fill="var(--elmethis-color-primary, #b1a18f)"/>
+  </g>
+</svg>

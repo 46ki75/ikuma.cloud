@@ -1,0 +1,32 @@
+{
+  "name": "ikuma.cloud",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "fmt": "oxfmt .",
+    "check": "oxfmt --check . && oxlint && tsc --noEmit",
+    "test": "pnpm build && playwright test"
+  },
+  "dependencies": {
+    "@elmethis/core": "0.26.0",
+    "@elmethis/solid": "0.12.0",
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@mdi/js": "7.4.47",
+    "@solidjs/web": "2.0.6",
+    "solid-js": "2.0.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@solidjs/vite-plugin": "3.0.1",
+    "@types/node": "24.13.6",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "prerender-crawler": "0.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.5"
+  },
+  "packageManager": "pnpm@12.4.1"
+}

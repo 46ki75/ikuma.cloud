@@ -1,0 +1,24 @@
+min_version = "2026.9.9"
+
+[tools]
+node = "24.20.0"
+
+[settings]
+idiomatic_version_file_enable_tools = ["pnpm"]
+auto_install = false
+lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64", "windows-x64"]
+
+[tool_config]
+locked = true
+
+[tasks.setup]
+run = ["pnpm install --frozen-lockfile", "pnpm exec playwright install --only-shell chromium"]
+
+[tasks.dev]
+run = "pnpm dev"
+
+[tasks.build]
+run = "pnpm build"
+
+[tasks.check]
+run = ["pnpm check", "pnpm test"]
