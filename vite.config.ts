@@ -65,6 +65,7 @@ const staticSite: Plugin = {
       build: {
         outDir: name === "client" ? "dist" : "node_modules/.vite/renderer",
         copyPublicDir: name === "client",
+        license: name === "client" && { fileName: "assets/licenses.txt" },
       },
     };
   },

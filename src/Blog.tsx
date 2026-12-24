@@ -7,6 +7,7 @@ import {
   ElmParagraph,
 } from "@elmethis/solid";
 import { mdiArrowLeft, mdiArrowRight, mdiMagnify } from "@mdi/js";
+import type { JSX } from "@solidjs/web";
 import { For, NoHydration } from "solid-js";
 import type { BlogPage, BlogTag, Summary } from "virtual:blog";
 import { pages } from "./pages";
@@ -37,9 +38,13 @@ function PostTags(props: { tags: BlogTag[]; locale: Locale }) {
   );
 }
 
-export function PostList(props: { posts: Summary[]; locale: Locale }) {
+export function PostList(props: {
+  posts: Summary[];
+  locale: Locale;
+  ref?: JSX.Ref<HTMLUListElement>;
+}) {
   return (
-    <ul class={styles.list}>
+    <ul class={styles.list} ref={props.ref}>
       <For each={props.posts}>
         {(post) => (
           <li class={styles.entry}>

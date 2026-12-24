@@ -69,6 +69,8 @@ Drafts can be incomplete and are omitted from the site. Set `draft: false` to pr
 
 Every space-separated keyword and selected tag must match. Keywords use case-insensitive, Unicode-normalized substring matching. Matches in titles rank above tag names, descriptions, and article bodies, in that order. Ties keep the blog index order.
 
+Typing updates results and the URL after a 150 ms pause. Enter, clearing the search, and tag changes apply immediately. Japanese IME input waits for composition to finish. Result transitions respect reduced motion preferences.
+
 Only the search page loads its local `index.json`, which maps published slugs to plain article text. If it fails to load, metadata search and tag filtering still work. Without JavaScript, the page lists all articles. Its `index.md` groups articles by tag.
 
 ## Markdown for agents

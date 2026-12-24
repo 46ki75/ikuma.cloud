@@ -26,12 +26,23 @@ export function Search(props: {
   const loading = () => keywords().trim() !== "" && bodies() === undefined;
   const results = createMemo(() => searchPosts(page.posts, bodies(), keywords(), selected()));
 
+  // Keep typing local until the results and shareable URL can update together.
+  const [draft, setDraft] = createSignal<string>();
+  const input = () => draft() ?? keywords();
+  let timer: number | undefined;
+  let list: HTMLUListElement | undefined;
+
+  function restore() {
+    clearTimeout(timer);
+    setDraft(undefined);
+    props.onQuery(location.search);
+  }
+
   // Static HTML always lists all articles. Read the request-specific query only after hydration.
   onSettled(() => {
-    const restore = () => props.onQuery(location.search);
     restore();
     window.addEventListener("popstate", restore);
-    fetch(searchIndexPath(locale))
+    const indexReady = fetch(searchIndexPath(locale))
       .then((response) => {
         if (!response.ok) throw new Error(response.statusText);
         return response.json();
@@ -42,7 +53,22 @@ export function Search(props: {
         setBodies(index);
       })
       .catch(() => setBodies(null));
-    return () => window.removeEventListener("popstate", restore);
+
+    // Don't animate the initial filter or the arrival of full-text matches on shared URLs.
+    let destroy: (() => void) | undefined;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      Promise.all([indexReady, import("@formkit/auto-animate")])
+        .then(([, { default: autoAnimate }]) => {
+          if (list?.isConnected)
+            destroy = autoAnimate(list, { duration: 180, easing: "ease-out" }).destroy;
+        })
+        .catch((error) => console.warn("Search animations unavailable", error));
+    }
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("popstate", restore);
+      destroy?.();
+    };
   });
 
   function update(q: string, tags: string[], replace = false) {
@@ -51,14 +77,21 @@ export function Search(props: {
     for (const tag of tags) next.append("tag", tag);
     const query = next.size ? `?${next}` : "";
     const url = searchPath(locale) + query;
-    if (replace) history.replaceState(null, "", url);
+    if (replace || query === location.search) history.replaceState(null, "", url);
     else history.pushState(null, "", url);
-    props.onQuery(query);
+    restore();
+  }
+
+  function edit(q: string) {
+    clearTimeout(timer);
+    if (!q) return update("", selected(), true);
+    setDraft(q);
+    timer = window.setTimeout(() => update(q, selected(), true), 150);
   }
 
   function toggle(id: string) {
     const tags = selected();
-    update(keywords(), tags.includes(id) ? tags.filter((tag) => tag !== id) : [...tags, id]);
+    update(input(), tags.includes(id) ? tags.filter((tag) => tag !== id) : [...tags, id]);
   }
 
   return (
@@ -78,8 +111,16 @@ export function Search(props: {
             name="q"
             aria-label={text.keywords}
             placeholder={text.keywords}
-            value={keywords()}
-            onInput={(event) => update(event.currentTarget.value, selected(), true)}
+            value={input()}
+            onCompositionStart={() => clearTimeout(timer)}
+            onCompositionEnd={(event) => edit(event.currentTarget.value)}
+            onInput={(event) => {
+              if (!event.isComposing) edit(event.currentTarget.value);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.isComposing)
+                update(event.currentTarget.value, selected(), true);
+            }}
           />
         </label>
         <Show when={page.tags.length > 0}>
@@ -116,14 +157,20 @@ export function Search(props: {
                 ? `${text.results}: ${results().length}`
                 : text.noResults}
           </div>
-          <Show when={keywords() || selected().length}>
+          <Show when={input() || selected().length}>
             <button type="button" class={controls.clear} onClick={() => update("", [])}>
               {text.clear}
             </button>
           </Show>
         </div>
       </search>
-      <PostList posts={results()} locale={locale} />
+      <PostList
+        posts={results()}
+        locale={locale}
+        ref={(element) => {
+          list = element;
+        }}
+      />
     </main>
   );
 }

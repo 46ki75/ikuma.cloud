@@ -175,6 +175,9 @@ importers:
       '@fontsource-variable/dm-sans':
         specifier: 5.3.1
         version: 5.3.1
+      '@formkit/auto-animate':
+        specifier: 0.11.0
+        version: 0.11.0
       '@mdi/js':
         specifier: 7.4.47
         version: 7.4.47
@@ -326,6 +329,9 @@ packages:
 
   '@fontsource-variable/dm-sans@5.3.1':
     resolution: {integrity: sha512-0BcrkzE8zG/6tShi1iXIZ2HXRflTtgtKICxRGOOls/+oxrOhDRbDGdmHvRIe4DY6XcDVP6fukIQJGBSmNEygeg==}
+
+  '@formkit/auto-animate@0.11.0':
+    resolution: {integrity: sha512-UgxBCHi9eh+PvDbuh+E8tLuqIjhewypZ6ueDFSu8cf3BjdGmTUcrt0AGQzKzoZ/TADlX0vS1xQftZpKx084Wpw==}
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -2016,6 +2022,8 @@ snapshots:
     optional: true
 
   '@fontsource-variable/dm-sans@5.3.1': {}
+
+  '@formkit/auto-animate@0.11.0': {}
 
   '@hono/node-server@2.1.13(hono@4.13.28)':
     dependencies:
