@@ -4,4 +4,6 @@ dist/
 .env.*
 playwright-report/
 test-results/
+reports/
+.vitest/
 .DS_Store

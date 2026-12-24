@@ -15,9 +15,21 @@ mise run dev
 
 Alternatively, use Node.js 24 and the pnpm version in `package.json`. Run `pnpm install --frozen-lockfile`, `pnpm exec playwright install --only-shell chromium`, and `pnpm dev`.
 
-- `pnpm check` checks formatting, lint, and types.
-- `pnpm test` tests content validation, builds the site, checks the static output in Chromium, and checks for style shifts on the Vite dev server.
-- `mise run check` runs both.
+`mise run check` runs `pnpm check` (formatting, lint, and types) followed by `pnpm test` (Vitest with coverage, then Playwright).
+
+## Tests and reports
+
+- `pnpm test:unit` runs Vitest unit and content integration tests in `src/` and `scripts/` (`*.test.ts` and `*.test.tsx`).
+- `pnpm test:coverage` runs the same tests with V8 coverage. It counts all TypeScript and TSX source files in those directories, including untested files, but excludes declarations and tests. Playwright coverage is not included.
+- `pnpm test:e2e` builds the site and runs `tests/*.spec.ts` in Chromium against the static output and the Vite dev server.
+
+| Suite      | HTML report                          | Machine-readable report        |
+| ---------- | ------------------------------------ | ------------------------------ |
+| Vitest     | `reports/vitest/html/index.html`     | `reports/vitest/junit.xml`     |
+| Coverage   | `reports/coverage/index.html`        | `reports/coverage/lcov.info`   |
+| Playwright | `reports/playwright/html/index.html` | `reports/playwright/junit.xml` |
+
+Open the HTML files directly in a browser. Reports stay outside `dist/` and are ignored by Git.
 
 ## Managing tags
 
